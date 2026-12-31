@@ -38,6 +38,7 @@ parallel_log_dir=""
 desktop_staging_root=""
 desktop_slots_dir=""
 desktop_jobs=4
+build_failed=0
 
 source "$root/scripts/lib/shell-common.sh"
 
@@ -376,11 +377,20 @@ cleanup() {
   if [ -n "${ios_tmp:-}" ] && [ -d "$ios_tmp" ]; then
     rm -rf "$ios_tmp"
   fi
-  if [ -n "${parallel_log_dir:-}" ] && [ -d "$parallel_log_dir" ]; then
-    rm -rf "$parallel_log_dir"
-  fi
-  if [ -n "${desktop_staging_root:-}" ] && [ -d "$desktop_staging_root" ]; then
-    rm -rf "$desktop_staging_root"
+  if [ "$build_failed" = 0 ]; then
+    if [ -n "${parallel_log_dir:-}" ] && [ -d "$parallel_log_dir" ]; then
+      rm -rf "$parallel_log_dir"
+    fi
+    if [ -n "${desktop_staging_root:-}" ] && [ -d "$desktop_staging_root" ]; then
+      rm -rf "$desktop_staging_root"
+    fi
+  else
+    if [ -n "${parallel_log_dir:-}" ] && [ -d "$parallel_log_dir" ]; then
+      printf '==> 构建失败，已保留各任务日志：%s\n' "$parallel_log_dir" >&2
+    fi
+    if [ -n "${desktop_staging_root:-}" ] && [ -d "$desktop_staging_root" ]; then
+      printf '==> 构建失败，已保留未完成的桌面端产物：%s\n' "$desktop_staging_root" >&2
+    fi
   fi
 }
 trap cleanup EXIT
@@ -551,6 +561,7 @@ build_desktop_target() {
     log "electron-builder 打包桌面端：${label} ${arch}（输出 ${staging}）"
     AGENTGO_DESKTOP_VERSION="$AGENTGO_BUILD_VERSION" \
       pnpm --filter @agentgo/desktop exec electron-builder --config electron-builder.yml \
+        --publish never \
         --config.artifactName="$AGENTGO_DESKTOP_ARTIFACT_TEMPLATE" \
         --config.directories.output="$staging" \
         "${builder_args[@]}" || status=$?
@@ -818,6 +829,7 @@ wait_pending_jobs() {
       printf '\n[%s] 构建失败，日志末尾：\n' "$name" >&2
       tail -n 80 "$parallel_log_dir/$name.log" >&2 || true
       failed=1
+      build_failed=1
     fi
     wait_index=$((wait_index + 1))
   done

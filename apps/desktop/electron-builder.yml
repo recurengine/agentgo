@@ -4,6 +4,10 @@ executableName: agentgo
 directories:
   output: ../../release/desktop
   buildResources: build
+# 不使用 electron-updater，显式关闭 publish / 更新元数据生成。
+# 否则 electron-builder 会因环境里的 GITHUB_TOKEN 自动推断 github provider，
+# 而 monorepo 子目录检测不到 .git/config，解析出 null publishConfig 后崩溃。
+publish: null
 files:
   - out/**
   - package.json

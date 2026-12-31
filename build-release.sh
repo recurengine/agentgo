@@ -36,6 +36,7 @@ ios_tmp=""
 android_sdk=""
 parallel_log_dir=""
 desktop_staging_root=""
+desktop_builder_tmp_root=""
 desktop_slots_dir=""
 desktop_jobs=4
 build_failed=0
@@ -377,6 +378,10 @@ cleanup() {
   if [ -n "${ios_tmp:-}" ] && [ -d "$ios_tmp" ]; then
     rm -rf "$ios_tmp"
   fi
+  # electron-builder 的临时签名钥匙串与证书文件（APP_BUILDER_TMP_DIR）含敏感材料，无论成功失败都清理。
+  if [ -n "${desktop_builder_tmp_root:-}" ] && [ -d "$desktop_builder_tmp_root" ]; then
+    rm -rf "$desktop_builder_tmp_root"
+  fi
   if [ "$build_failed" = 0 ]; then
     if [ -n "${parallel_log_dir:-}" ] && [ -d "$parallel_log_dir" ]; then
       rm -rf "$parallel_log_dir"
@@ -523,6 +528,10 @@ release_desktop_slot() {
 build_desktop_target() {
   local platform="$1" arch="$2"
   local staging="$desktop_staging_root/$platform-$arch"
+  # electron-builder 会在 APP_BUILDER_TMP_DIR（默认 TMPDIR）下创建以项目目录哈希命名的临时钥匙串；
+  # 并发构建 macOS arm64/x64 时项目目录相同，会互相冲突（A keychain with the same name already exists），
+  # 因此每个任务使用独立目录。
+  local builder_tmp="$desktop_builder_tmp_root/$platform-$arch"
   local label=""
   local builder_args=()
   case "$platform" in
@@ -555,11 +564,12 @@ build_desktop_target() {
 
   acquire_desktop_slot
   local status=0
-  rm -rf "$staging"
-  mkdir -p "$staging" || status=1
+  rm -rf "$staging" "$builder_tmp"
+  mkdir -p "$staging" "$builder_tmp" || status=1
   if [ "$status" -eq 0 ]; then
     log "electron-builder 打包桌面端：${label} ${arch}（输出 ${staging}）"
     AGENTGO_DESKTOP_VERSION="$AGENTGO_BUILD_VERSION" \
+      APP_BUILDER_TMP_DIR="$builder_tmp" \
       pnpm --filter @agentgo/desktop exec electron-builder --config electron-builder.yml \
         --publish never \
         --config.artifactName="$AGENTGO_DESKTOP_ARTIFACT_TEMPLATE" \
@@ -754,7 +764,7 @@ fi
 if [ "$desktop_selected" = 1 ]; then
   log "清理旧桌面产物"
   mkdir -p "$release_dir/desktop"
-  rm -rf "$release_dir/desktop"/.staging
+  rm -rf "$release_dir/desktop"/.staging "$release_dir/desktop"/.builder-tmp
   if [ "$build_macos" = 1 ]; then
     rm -rf "$release_dir/desktop"/mac "$release_dir/desktop"/mac-*
     rm -f "$release_dir/desktop"/*.dmg "$release_dir/desktop"/*.zip \
@@ -797,6 +807,7 @@ fi
 
 parallel_log_dir="$(mktemp -d "${TMPDIR:-/tmp}/agentgo-release.XXXXXX")"
 desktop_staging_root="$release_dir/desktop/.staging"
+desktop_builder_tmp_root="$release_dir/desktop/.builder-tmp"
 desktop_slots_dir="$parallel_log_dir/desktop-slots"
 job_names=()
 job_pids=()

@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service DaemonService {
+  // 获取 daemon 版本与协议版本，用于客户端握手。
+  rpc GetDaemonInfo(GetDaemonInfoRequest) returns (GetDaemonInfoReply);
+}
+
+message GetDaemonInfoRequest {}
+
+message GetDaemonInfoReply {
+  string version = 1; // daemon 版本。
+  int32 protocol_version = 2; // daemon 与客户端协商的协议版本。
+  string build_id = 3; // daemon 构建标识，与已安装 seed 内容对应。
+}

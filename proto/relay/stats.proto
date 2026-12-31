@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// 用量统计
+// ============================================================================
+
+// UsageGranularity 统计时间桶的粒度。
+enum UsageGranularity {
+  USAGE_GRANULARITY_UNSPECIFIED = 0; // 未指定。
+  USAGE_GRANULARITY_MONTH = 1; // 本地日历月。
+  USAGE_GRANULARITY_DAY = 2; // 本地日历日。
+  USAGE_GRANULARITY_HOUR = 3; // 本地小时。
+}
+
+// GetUsageStatsCall 读取用量统计。
+message GetUsageStatsCall {
+  int64 from = 1; // 起始时间（Unix 毫秒，含）。
+  int64 to = 2; // 结束时间（Unix 毫秒，不含）。
+  UsageGranularity granularity = 3; // 统计粒度。
+  repeated string agent_ids = 4; // 按 Agent CLI 过滤；空表示全部。
+  repeated string provider_ids = 5; // 按模型供应商过滤；空表示全部。
+  repeated string model_ids = 6; // 按模型过滤；空表示全部。
+}
+
+// UsageBucket 一个有数据的统计时间桶。
+message UsageBucket {
+  int64 start = 1; // 桶起始时间（Unix 毫秒）。
+  int64 input_cached_tokens = 2; // 输入（缓存命中）。
+  int64 input_uncached_tokens = 3; // 输入（缓存未命中）。
+  int64 output_tokens = 4; // 输出。
+  int64 turn_count = 5; // 按 turn 开始时间统计的回合数。
+  int64 model_request_count = 6; // 可观测的模型请求数。
+}
+
+// UsageTotals 当前筛选范围的合计。
+message UsageTotals {
+  int64 input_cached_tokens = 1; // 输入（缓存命中）。
+  int64 input_uncached_tokens = 2; // 输入（缓存未命中）。
+  int64 output_tokens = 3; // 输出。
+  int64 turn_count = 4; // 回合数。
+  int64 model_request_count = 5; // 模型请求数。
+  int64 turns_with_usage = 6; // 至少有一条 usage 记录的回合数。
+}
+
+// UsageFacet 统计筛选维度中的一个值。
+message UsageFacet {
+  string id = 1; // 稳定 ID。
+  string name = 2; // 展示名称；找不到时回退 ID。
+}
+
+// GetUsageStatsResult 用量统计结果。
+message GetUsageStatsResult {
+  repeated UsageBucket buckets = 1; // 稀疏桶，按时间升序。
+  UsageTotals totals = 2; // 当前筛选范围的合计。
+  repeated UsageFacet agents = 3; // 时间范围内出现的 Agent。
+  repeated UsageFacet providers = 4; // 时间范围内出现的供应商。
+  repeated UsageFacet models = 5; // 时间范围内出现的模型。
+}

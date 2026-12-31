@@ -1,0 +1,22 @@
+appId: com.recurrengine.agentgo
+---
+- tapOn:
+    id: "login-credential-submit"
+- extendedWaitUntil:
+    visible:
+      id: "sessions-screen"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "session-row-.*"
+    timeout: 20000
+- tapOn:
+    id: "session-row-.*"
+- extendedWaitUntil:
+    visible:
+      id: "session-screen"
+    timeout: 20000
+- setClipboard:
+    text: ${MESSAGE}
+- tapOn:
+    id: "chat-input"

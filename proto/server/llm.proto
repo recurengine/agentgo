@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package server;
+
+option go_package = "server/pkg/gen/server;server";
+
+service LLMService {
+  // 获取只读的供应商预设目录（无需登录）。
+  rpc GetProviderPresets(GetProviderPresetsRequest) returns (GetProviderPresetsReply);
+}
+
+message GetProviderPresetsRequest {}
+
+message GetProviderPresetsReply {
+  // 目录内容哈希，用于客户端缓存与更新判断。
+  string version = 1;
+  repeated ProviderPreset presets = 2;
+  // 版本化声明式用量查询规则；与预设共用目录版本与缓存。
+  repeated UsageRecipe usage_recipes = 3;
+}
+
+// UsageRecipe 是目录下发的一条声明式用量查询规则。
+message UsageRecipe {
+  string recipe_id = 1;
+  // 规则 schema 版本；当前为 1，未知版本由客户端忽略。
+  int32 schema_version = 2;
+  string label = 3;
+  // 完整规则声明的 JSON。
+  string definition_json = 4;
+}
+
+message ProviderPreset {
+  string preset_id = 1;
+  string name = 2;
+  // official / cn_official / aggregator / third_party / cloud_provider
+  string category = 3;
+  string website_url = 4;
+  string api_key_url = 5;
+  repeated string keywords = 6;
+  repeated PresetRegion regions = 7;
+  repeated PresetModel models = 8;
+  // 选中供应商时默认选中的模型；为空表示未配置。
+  string default_model_id = 9;
+  // 选中供应商时默认使用的思考强度（low / medium / high 等）；为空表示未配置。
+  string default_effort = 10;
+  // 同一厂商共享的族标识；多个套餐预设合并展示时使用。
+  string family_id = 11;
+  // 族在界面上的展示名；为空时回退到族内预设名称。
+  string family_name = 12;
+  // 族内版本标签（按量 / Coding Plan / Token Plan 等）。
+  string variant_label = 13;
+}
+
+message PresetRegion {
+  string region_id = 1;
+  string name = 2;
+  repeated PresetEndpoint endpoints = 3;
+}
+
+message PresetEndpoint {
+  // anthropic_messages / openai_chat / openai_responses / gemini_generate_content
+  string protocol = 1;
+  string base_url = 2;
+  // x-api-key / bearer / x-goog-api-key / header / none
+  string auth_style = 3;
+  // authStyle=header 时承载 Key 的请求头名
+  string auth_header = 4;
+  // 静态附加请求头
+  map<string, string> headers = 5;
+  // 静态附加查询参数
+  map<string, string> query = 6;
+  // 附加请求体 JSON 对象
+  string extra_body_json = 7;
+  // 显式允许回环地址（本地运行时）
+  bool allow_loopback = 8;
+}
+
+message PresetModel {
+  string model_id = 1;
+  string upstream_model_id = 2;
+  PresetCapabilities capabilities = 3;
+  repeated PresetBinding bindings = 4;
+}
+
+message PresetCapabilities {
+  bool tool_calling = 1;
+  bool vision = 2;
+  bool reasoning = 3;
+  int64 context_window = 4;
+  // low / medium / high
+  repeated string effort_levels = 5;
+}
+
+message PresetBinding {
+  string protocol = 1;
+  string upstream_model_id = 2;
+}

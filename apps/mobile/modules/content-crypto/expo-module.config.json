@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "apple"],
+  "apple": {
+    "modules": ["ContentCryptoModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.contentcrypto.ContentCryptoModule"]
+  }
+}

@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+// DaemonErrorDetail 是本地 Daemon 的业务错误详情，挂在 ConnectError.details。
+message DaemonErrorDetail {
+  DaemonErrorCode code = 1; // 五位业务错误码（2xxxx）。
+  string message = 2; // 可读错误信息。
+}
+
+// DaemonErrorCode 是本地 Daemon 的五位业务错误码。
+// 五位数：第 1 位 2=daemon；第 2 位业务域（1 通用；2 起预留）；后 3 位序号。
+enum DaemonErrorCode {
+  DAEMON_ERROR_CODE_UNSPECIFIED = 0;
+
+  DAEMON_ERROR_CODE_INVALID_ARGUMENT = 21001; // 参数无效。
+  DAEMON_ERROR_CODE_NOT_FOUND = 21002; // 资源不存在。
+  DAEMON_ERROR_CODE_FAILED_PRECONDITION = 21003; // 当前状态不允许该操作。
+  DAEMON_ERROR_CODE_INTERNAL = 21004; // Daemon 已分类的内部失败。
+  // 22xxx+ 预留给 Daemon 域内细分错误。
+}

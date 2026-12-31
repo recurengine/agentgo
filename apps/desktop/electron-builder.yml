@@ -1,0 +1,43 @@
+appId: com.agentgo.desktop
+productName: agentgo
+executableName: agentgo
+directories:
+  output: ../../release/desktop
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources/cli.js
+    to: cli.js
+  - from: resources/brand
+    to: brand
+mac:
+  icon: build/icon.png
+  category: public.app-category.developer-tools
+  target:
+    - dmg
+  hardenedRuntime: true
+  # 签名会给 Electron 内数百个资源文件逐个 codesign；带远程时间戳时每次都要联网，
+  # 实测拖慢到 8-16 分钟。当前只用开发证书本地分发且不公证，无需时间戳。
+  timestamp: none
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+win:
+  icon: build/icon.png
+  target:
+    - nsis
+linux:
+  icon: build/icons
+  target:
+    - AppImage
+    - deb
+  category: Development
+  syncDesktopName: true
+  maintainer: agentgo
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  buildUniversalInstaller: false
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}

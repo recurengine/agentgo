@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service AgentService {
+  // 列出已注册与已安装的 Agent。
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsReply);
+  // 检测本机可安装或已安装的 Agent。
+  rpc DetectAgents(DetectAgentsRequest) returns (DetectAgentsReply);
+  // 安装指定 Agent。
+  rpc InstallAgent(InstallAgentRequest) returns (InstallAgentReply);
+  // 升级指定 Agent 到最新版本。
+  rpc UpgradeAgent(UpgradeAgentRequest) returns (UpgradeAgentReply);
+  // 设置默认 Agent。
+  rpc SetDefaultAgent(SetDefaultAgentRequest) returns (SetDefaultAgentReply);
+  // 清除默认 Agent。
+  rpc ClearDefaultAgent(ClearDefaultAgentRequest) returns (ClearDefaultAgentReply);
+}
+
+// AgentNativeContext 描述 Agent 的原生上下文能力。
+message AgentNativeContext {
+  bool supported = 1; // 是否支持原生会话。
+  bool resume = 2; // 是否支持原生 resume。
+  string export = 3; // structured / none。
+  string seed = 4; // native-jsonl / native-inject / acp-prompt / none。
+  bool persistent_home = 5; // 原生 home 是否跨 worker 保留。
+}
+
+// AgentInfo 描述一个内置 Agent 的能力、安装与登录状态。
+message AgentInfo {
+  string id = 1; // Agent 稳定标识。
+  string name = 2; // Agent 显示名称。
+  string version = 3; // 已安装版本；未安装时为空。
+  string inbound_protocol = 4; // Agent 使用的入站协议标识，如 anthropic_messages、openai_responses。
+  string switch_mode = 5; // 模型切换方式：perTurn / sessionControl / restartResume / unsupported。
+  bool tool_calling = 6; // 是否支持工具调用。
+  bool vision = 7; // 是否支持图片输入。
+  bool reasoning = 8; // 是否支持推理/思考。
+  bool model_switch = 9; // 是否支持运行中切换模型。
+  bool installed = 10; // 是否已安装。
+  string latest_version = 11; // 可用的最新版本；未检查时为空。
+  string executable_path = 12; // 已安装可执行文件路径。
+  string login_status = 13; // 登录状态；无法确定时为 unknown。
+  bool update_available = 14; // 是否存在可用更新。
+  bool is_default = 15; // 是否为默认 Agent。
+  repeated string modes = 16; // 支持的执行模式 id；首项为默认模式，未声明时为空。
+  AgentNativeContext native_context = 17; // 原生上下文能力；未声明时为空。
+  optional bool steering = 18; // 是否支持运行中追加用户消息；未声明时为 false。
+}
+
+message ListAgentsRequest {}
+
+message ListAgentsReply {
+  repeated AgentInfo agents = 1; // 已注册与已安装的 Agent 列表。
+}
+
+message DetectAgentsRequest {}
+
+message DetectAgentsReply {
+  repeated AgentInfo agents = 1; // 本机检测到的 Agent 列表。
+}
+
+message InstallAgentRequest {
+  string agent_id = 1; // 要安装的 Agent ID。
+}
+
+message InstallAgentReply {
+  AgentInfo agent = 1; // 安装并重新检测后的 Agent 信息。
+}
+
+message UpgradeAgentRequest {
+  string agent_id = 1; // 要升级的 Agent ID。
+}
+
+message UpgradeAgentReply {
+  AgentInfo agent = 1; // 升级并重新检测后的 Agent 信息。
+}
+
+message SetDefaultAgentRequest {
+  string agent_id = 1; // 要设为默认的 Agent ID。
+}
+
+message SetDefaultAgentReply {}
+
+message ClearDefaultAgentRequest {}
+
+message ClearDefaultAgentReply {}

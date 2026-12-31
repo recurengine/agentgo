@@ -1,0 +1,193 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+import "relay/session.proto";
+import "daemon/model.proto";
+
+// ============================================================================
+// 项目
+// ============================================================================
+
+// Branch 本地分支。
+message Branch {
+  string name = 1; // 分支名。
+  bool current = 2; // 是否当前分支。
+}
+
+// Worktree Git worktree。
+message Worktree {
+  string path = 1; // worktree 路径。
+  string branch = 2; // 关联分支。
+  bool current = 3; // 是否当前工作区。
+}
+
+// Project 已登记项目。
+message Project {
+  string id = 1; // 项目 ID。
+  string name = 2; // 项目名称。
+  string path = 3; // 项目路径。
+  string current_branch = 4; // 当前分支。
+  bool is_git = 5; // 是否 Git 项目。
+  int32 session_count = 6; // 会话数量。
+  int32 branch_count = 7; // 分支数量。
+  int32 worktree_count = 8; // worktree 数量。
+  optional int64 last_selected_at = 9; // 用户最近在新建会话中选择的时间；从未选择时缺失。
+}
+
+// ---- 项目方法 ----
+
+// ListProjectsCall 列出项目。
+message ListProjectsCall {}
+
+// ListProjectsResult 项目列表结果。
+message ListProjectsResult {
+  repeated Project projects = 1; // 项目列表。
+}
+
+// GetProjectCall 读取项目。
+message GetProjectCall {
+  string project_id = 1;
+}
+
+// GetProjectResult 单项目结果。
+message GetProjectResult {
+  Project project = 1; // 项目。
+}
+
+// AddProjectCall 登记电脑上的项目目录。
+// 触发帧：手机在项目列表点击「添加项目」并确认目录。
+message AddProjectCall {
+  string path = 1; // 电脑上的绝对路径。
+}
+
+// AddProjectResult 登记结果。
+message AddProjectResult {
+  Project project = 1; // 已登记的项目；重复添加时返回已有项目。
+}
+
+// BrowseDirsCall 浏览电脑上的目录，供手机选择项目目录。
+// 触发帧：打开添加项目面板，或进入下一级/上一级目录。
+message BrowseDirsCall {
+  optional string path = 1; // 绝对路径；省略时从用户主目录开始。
+}
+
+// BrowseDir 一个可直接进入的子目录。
+message BrowseDir {
+  string name = 1; // 目录名。
+  string path = 2; // 绝对路径。
+}
+
+// BrowseDirsResult 目录浏览结果。
+message BrowseDirsResult {
+  string path = 1; // 实际浏览的绝对路径。
+  string parent = 2; // 父目录绝对路径；根目录为空。
+  repeated BrowseDir dirs = 3; // 直接子目录，按名称排序并过滤隐藏目录。
+  string error = 4; // 读取失败原因；成功时为空。
+}
+
+// ListProjectSessionsCall 列出项目会话。
+message ListProjectSessionsCall {
+  string project_id = 1;
+}
+
+// ListProjectSessionsResult 项目会话列表结果。
+message ListProjectSessionsResult {
+  repeated Session sessions = 1; // 会话列表。
+}
+
+// CreateProjectSessionCall 创建项目会话。
+message CreateProjectSessionCall {
+  string project_id = 1;
+  string base_branch = 2;
+  optional string new_branch = 3;
+  optional string worktree_name = 4;
+  optional string agent_id = 5;
+  bool remember_agent = 6;
+  optional bool sync_worktree = 7;
+  bool remember_sync_worktree = 8;
+}
+
+// CreateProjectSessionResult 创建项目会话结果。
+message CreateProjectSessionResult {
+  Session session = 1; // 会话快照。
+}
+
+// ListBranchesCall 列出分支。
+message ListBranchesCall {
+  string project_id = 1;
+}
+
+// ListBranchesResult 分支列表结果。
+message ListBranchesResult {
+  repeated Branch branches = 1; // 分支列表。
+}
+
+// ListWorktreesCall 列出 worktree。
+message ListWorktreesCall {
+  string project_id = 1;
+}
+
+// ListWorktreesResult worktree 列表结果。
+message ListWorktreesResult {
+  repeated Worktree worktrees = 1; // worktree 列表。
+}
+
+
+// ProjectSessionPreferenceField 项目会话配置字段。
+enum ProjectSessionPreferenceField {
+  PROJECT_SESSION_PREFERENCE_FIELD_UNSPECIFIED = 0;
+  PROJECT_SESSION_PREFERENCE_FIELD_AGENT = 1;
+  PROJECT_SESSION_PREFERENCE_FIELD_MODE = 2;
+  PROJECT_SESSION_PREFERENCE_FIELD_PROVIDER = 3;
+  PROJECT_SESSION_PREFERENCE_FIELD_MODEL = 4;
+  PROJECT_SESSION_PREFERENCE_FIELD_EFFORT = 5;
+  PROJECT_SESSION_PREFERENCE_FIELD_SYNC_WORKTREE = 6;
+}
+
+// SessionPreferenceSelection 一组可独立为空的会话选择。
+message SessionPreferenceSelection {
+  string agent_id = 1;
+  string mode = 2;
+  string provider_id = 3;
+  daemon.ModelRef model = 4;
+  daemon.EffortLevel effort = 5;
+  optional bool sync_worktree = 6;
+}
+
+message ProjectSessionPreferences {
+  SessionPreferenceSelection defaults = 1;
+  SessionPreferenceSelection last_used = 2;
+  SessionPreferenceSelection resolved = 3;
+}
+
+// GetProjectSessionPreferencesCall 读取项目默认与上次选择。
+message GetProjectSessionPreferencesCall {
+  string project_id = 1;
+  bool skip_resolved = 2;
+}
+
+message GetProjectSessionPreferencesResult {
+  ProjectSessionPreferences preferences = 1;
+}
+
+// SetProjectSessionDefaultCall 设置或清除单个项目默认字段。
+message SetProjectSessionDefaultCall {
+  string project_id = 1;
+  ProjectSessionPreferenceField field = 2;
+  SessionPreferenceSelection value = 3;
+}
+
+message SetProjectSessionDefaultResult {}
+
+// RecordProjectSelectionCall 记录用户在新建会话选择器中选择项目。
+message RecordProjectSelectionCall {
+  string project_id = 1; // 被选择的项目 ID。
+}
+
+// RecordProjectSelectionResult 最近选择记录结果。
+message RecordProjectSelectionResult {
+  int64 last_selected_at = 1; // 本次记录的选择时间。
+}

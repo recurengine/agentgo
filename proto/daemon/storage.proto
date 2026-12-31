@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service StorageService {
+  // 读取本地存储设置。
+  rpc GetStorageSettings(GetStorageSettingsRequest) returns (GetStorageSettingsReply);
+  // 更新本地存储设置，并立即执行一次过期数据清理。
+  rpc UpdateStorageSettings(UpdateStorageSettingsRequest) returns (UpdateStorageSettingsReply);
+}
+
+// StorageSettings 本地存储相关设置。
+message StorageSettings {
+  // 用量统计最大保存时间（月）；0 表示永久保留。
+  int32 usage_retention_months = 1;
+  // 会话最大保存时间（月）；0 表示永久保留。
+  int32 session_retention_months = 2;
+}
+
+message GetStorageSettingsRequest {}
+
+message GetStorageSettingsReply {
+  StorageSettings settings = 1;
+}
+
+message UpdateStorageSettingsRequest {
+  // 0 表示永久；仅接受 0/1/3/6/12。至少提供一项。
+  // 使用 optional 区分「未提供」与「显式传 0」，避免空请求误设永久。
+  optional int32 usage_retention_months = 1;
+  // 0 表示永久；仅接受 0/1/3/6/12。至少提供一项。
+  optional int32 session_retention_months = 2;
+}
+
+message UpdateStorageSettingsReply {
+  StorageSettings settings = 1;
+}

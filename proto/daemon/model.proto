@@ -1,0 +1,425 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service ModelService {
+  // 列出可用的内置与自定义提供商。
+  rpc ListProviders(ListProvidersRequest) returns (ListProvidersReply);
+  // 新增或更新自定义提供商。
+  rpc UpsertCustomProvider(UpsertCustomProviderRequest) returns (UpsertCustomProviderReply);
+  // 删除自定义提供商。
+  rpc DeleteCustomProvider(DeleteCustomProviderRequest) returns (DeleteCustomProviderReply);
+  // 发起供应商 OAuth 设备码登录。
+  rpc StartProviderOAuth(StartProviderOAuthRequest) returns (StartProviderOAuthReply);
+  // 轮询供应商 OAuth 登录状态。
+  rpc PollProviderOAuth(PollProviderOAuthRequest) returns (PollProviderOAuthReply);
+  // 列出指定 Agent/环境下可用模型及其可用性。
+  rpc ListModels(ListModelsRequest) returns (ListModelsReply);
+  // 设置默认模型与 effort。
+  rpc SetDefaultModel(SetDefaultModelRequest) returns (SetDefaultModelReply);
+  // 读取已配置的默认模型；未配置时 configured=false。
+  rpc GetDefaultModel(GetDefaultModelRequest) returns (GetDefaultModelReply);
+  // 清除默认模型。
+  rpc ClearDefaultModel(ClearDefaultModelRequest) returns (ClearDefaultModelReply);
+  // 列出已添加供应商的余额/套餐额度。
+  rpc ListProviderUsages(ListProviderUsagesRequest) returns (ListProviderUsagesReply);
+  // 列出已安装 Agent 的官方订阅元数据（不查询额度）。
+  rpc ListOfficialSubscriptions(ListOfficialSubscriptionsRequest)
+      returns (ListOfficialSubscriptionsReply);
+  // 列出已安装 Agent 的官方订阅额度。
+  rpc ListOfficialSubscriptionUsages(ListOfficialSubscriptionUsagesRequest)
+      returns (ListOfficialSubscriptionUsagesReply);
+  // 查询单个余量目标；刷新时用于详情手动刷新。
+  rpc GetProviderUsage(GetProviderUsageRequest) returns (GetProviderUsageReply);
+  // 读取供应商用量查询配置。
+  rpc GetProviderUsageConfig(GetProviderUsageConfigRequest)
+      returns (GetProviderUsageConfigReply);
+  // 写入供应商用量查询配置。
+  rpc SetProviderUsageConfig(SetProviderUsageConfigRequest)
+      returns (SetProviderUsageConfigReply);
+}
+
+// EffortLevel 模型支持的思考强度级别。
+enum EffortLevel {
+  EFFORT_LEVEL_UNSPECIFIED = 0;
+  EFFORT_LEVEL_LOW = 1; // 低强度。
+  EFFORT_LEVEL_MEDIUM = 2; // 中强度。
+  EFFORT_LEVEL_HIGH = 3; // 高强度。
+  EFFORT_LEVEL_XHIGH = 4; // 超高强度。
+  EFFORT_LEVEL_MAX = 5; // 最大强度。
+  EFFORT_LEVEL_ULTRA = 6; // 最大推理并自动委派子任务（Codex ultra）。
+  EFFORT_LEVEL_PERSISTENT = 7; // 持续执行长任务（Codex persistent）。
+}
+
+// Protocol 模型网关支持的报文协议。
+enum Protocol {
+  PROTOCOL_UNSPECIFIED = 0;
+  PROTOCOL_ANTHROPIC_MESSAGES = 1; // Anthropic Messages。
+  PROTOCOL_OPENAI_CHAT = 2; // OpenAI Chat Completions。
+  PROTOCOL_OPENAI_RESPONSES = 3; // OpenAI Responses。
+  PROTOCOL_GEMINI_GENERATE_CONTENT = 4; // Gemini generateContent。
+}
+
+// Route 模型请求的路由方式。
+enum Route {
+  ROUTE_UNSPECIFIED = 0;
+  ROUTE_NATIVE = 1; // 使用 Agent 自身的登录/订阅直连提供商，不经过内嵌网关。
+  ROUTE_GATEWAY = 2; // 经由内嵌模型网关使用 agentgo 凭据访问提供商。
+}
+
+// CredentialSource 模型请求使用的凭据来源。
+enum CredentialSource {
+  CREDENTIAL_SOURCE_UNSPECIFIED = 0;
+  CREDENTIAL_SOURCE_SUBSCRIPTION = 1; // Agent 自身的登录/订阅凭据。
+  CREDENTIAL_SOURCE_API_KEY = 2; // 提供商 API Key。
+  CREDENTIAL_SOURCE_GATEWAY_TOKEN = 3; // 内嵌网关签发的短期令牌。
+  CREDENTIAL_SOURCE_NONE = 4; // 无可用凭据。
+}
+
+// AvailabilityState 模型对指定 Agent 与环境的可用性。
+enum AvailabilityState {
+  AVAILABILITY_STATE_UNSPECIFIED = 0;
+  AVAILABILITY_STATE_AVAILABLE = 1; // 可用。
+  AVAILABILITY_STATE_DEGRADED = 2; // 可用但存在能力降级或告警。
+  AVAILABILITY_STATE_UNAVAILABLE = 3; // 不可用。
+}
+
+// ModelRef 模型的唯一标识。
+message ModelRef {
+  string provider_id = 1; // 提供商 ID。
+  string model_id = 2; // 模型 ID。
+}
+
+// ModelCapabilities 模型能力声明。
+message ModelCapabilities {
+  bool tool_calling = 1; // 是否支持工具调用。
+  bool vision = 2; // 是否支持图片输入。
+  bool reasoning = 3; // 是否支持推理/思考。
+  int64 context_window = 4; // 上下文窗口大小（token 数）。
+  repeated EffortLevel effort_levels = 5; // 支持的思考强度级别。
+}
+
+// ProtocolBinding 模型在某一协议下的绑定与能力覆盖。
+message ProtocolBinding {
+  Protocol protocol = 1; // 绑定的协议。
+  string upstream_model_id = 2; // 该协议下使用的上游模型 ID；为空时回退模型级值。
+  ModelCapabilities capabilities = 3; // 该协议下的能力覆盖。
+}
+
+// ProviderEndpoint 提供商在某一协议上的上游端点。
+message ProviderEndpoint {
+  Protocol protocol = 1; // 端点协议。
+  string base_url = 2; // 上游基础地址，按上游文档原样保存。
+  string auth_style = 3; // 认证方式：x-api-key / bearer / x-goog-api-key / header / none。
+  string key_ref = 4; // 端点级密钥引用，覆盖提供商级默认 Key。
+  string api_key = 5; // 明文 API Key，仅写入时使用，查询响应不返回。
+  string auth_header = 6; // authStyle=header 时承载 Key 的请求头名。
+  map<string, string> headers = 7; // 静态附加请求头。
+  map<string, string> query = 8; // 静态附加查询参数。
+  string extra_body_json = 9; // 附加请求体 JSON 对象。
+  bool allow_loopback = 10; // 显式允许回环地址（本地运行时）。
+}
+
+// ProviderModel 提供商下的模型配置。
+message ProviderModel {
+  string model_id = 1; // 模型 ID。
+  string upstream_model_id = 2; // 默认上游模型 ID。
+  ModelCapabilities capabilities = 3; // 模型能力。
+  repeated ProtocolBinding bindings = 4; // 协议绑定列表，决定模型在哪些协议下可用。
+}
+
+// CustomProvider 自定义提供商配置。
+message CustomProvider {
+  string provider_id = 1; // 稳定的提供商 ID，改名不变。
+  string name = 2; // 显示名称。
+  string key_ref = 3; // 提供商级默认密钥引用；无认证或仅端点级 Key 时可为空；查询时不返回明文。
+  repeated ProviderEndpoint endpoints = 4; // 协议端点，至少一个，同一协议至多一个。
+  repeated ProviderModel models = 5; // 提供商下的模型列表。
+  // 来源预设、地区与类别；自定义供应商可为空。
+  string preset_id = 6; // 来源预设 ID。
+  string region_id = 7; // 地区 ID。
+  string category = 8; // 类别。
+  string default_model_id = 9; // 预设默认模型；不在模型列表内时为空。
+  EffortLevel default_effort = 10; // 预设默认思考强度；未配置时为 UNSPECIFIED。
+}
+
+// ModelAvailability 按 Agent 与环境计算的模型可用性。
+message ModelAvailability {
+  ModelRef model = 1; // 模型引用。
+  AvailabilityState state = 2; // 可用性状态。
+  repeated string reasons = 3; // 稳定的原因码列表。
+  Route route = 4; // 生效的路由方式。
+  CredentialSource credential_source = 5; // 使用的凭据来源。
+  Protocol endpoint_protocol = 6; // 有效出站协议；仅 gateway 路由填充。
+  string protocol_pair = 7; // 入站→出站协议对；相同即同协议透传；仅 gateway 路由填充。
+  repeated EffortLevel effective_effort_levels = 8; // 实际可用的思考强度级别。
+  repeated string warnings = 9; // 告警项，如 protocol_translated。
+  // 供应商显示名称（官方厂商名或用户自定义名称）。
+  string provider_name = 10; // 供应商显示名称。
+  // 是否为当前 Agent 对应的官方内置供应商。
+  bool provider_official = 11; // 是否为当前 Agent 对应的官方内置供应商。
+  // 该模型是否支持图片输入。
+  bool vision = 12;
+}
+
+message ListProvidersRequest {}
+
+message ListProvidersReply {
+  repeated CustomProvider providers = 1; // 内置与自定义提供商列表。
+}
+
+message UpsertCustomProviderRequest {
+  string provider_id = 1; // 提供商 ID；为空表示创建，非空表示更新。
+  string name = 2; // 显示名称。
+  string api_key = 3; // 明文 API Key；仅写入使用，留空表示沿用已有 Key。
+  repeated ProviderEndpoint endpoints = 4; // 协议端点。
+  repeated ProviderModel models = 5; // 模型列表。
+  string preset_id = 6; // 来源预设 ID。
+  string region_id = 7; // 地区 ID。
+  string category = 8; // 类别。
+  string default_model_id = 9; // 预设默认模型；为空表示未配置或沿用已有值。
+  EffortLevel default_effort = 10; // 预设默认思考强度；未配置时为 UNSPECIFIED。
+  string credential_ref = 11; // OAuth 凭据引用；非空时作为提供商级密钥引用保存。
+}
+
+// ProviderOauthStatus 供应商 OAuth 设备码登录状态。
+enum ProviderOauthStatus {
+  PROVIDER_OAUTH_STATUS_UNSPECIFIED = 0;
+  PROVIDER_OAUTH_STATUS_PENDING = 1; // 等待用户授权。
+  PROVIDER_OAUTH_STATUS_SLOW_DOWN = 2; // 需要放慢轮询。
+  PROVIDER_OAUTH_STATUS_AUTHORIZED = 3; // 已授权并写入凭据。
+  PROVIDER_OAUTH_STATUS_EXPIRED = 4; // 设备码或登录会话已过期。
+  PROVIDER_OAUTH_STATUS_DENIED = 5; // 用户拒绝授权。
+  PROVIDER_OAUTH_STATUS_FAILED = 6; // 登录失败。
+}
+
+message StartProviderOAuthRequest {
+  string preset_id = 1; // OAuth 预设 ID。
+}
+
+message StartProviderOAuthReply {
+  string login_id = 1; // 登录会话标识。
+  string user_code = 2; // 用户输入码。
+  string verification_uri = 3; // 用户验证地址。
+  int64 expires_at = 4; // 过期时间（毫秒时间戳）。
+  int32 interval_seconds = 5; // 建议轮询间隔（秒）。
+}
+
+message PollProviderOAuthRequest {
+  string login_id = 1; // 登录会话标识。
+}
+
+message PollProviderOAuthReply {
+  ProviderOauthStatus status = 1; // 登录状态。
+  string credential_ref = 2; // 授权成功后的 OAuth 凭据引用；仅 AUTHORIZED 时返回。
+  int32 interval_seconds = 3; // 建议轮询间隔（秒）。
+}
+
+message UpsertCustomProviderReply {
+  CustomProvider provider = 1; // 保存后的提供商配置。
+}
+
+message DeleteCustomProviderRequest {
+  string provider_id = 1; // 要删除的提供商 ID。
+}
+
+message DeleteCustomProviderReply {}
+
+message ListModelsRequest {
+  string agent_id = 1; // 计算可用性所针对的 Agent ID。
+}
+
+message ListModelsReply {
+  repeated ModelAvailability models = 1; // 可用模型及其可用性。
+  repeated ProviderModelDefaults provider_defaults = 2; // 各供应商预设的默认模型与思考强度。
+}
+
+// ProviderModelDefaults 表示选中供应商时优先采用的预设默认值。
+message ProviderModelDefaults {
+  string provider_id = 1; // 供应商 ID。
+  string model_id = 2; // 默认模型 ID；模型不在该供应商模型列表时省略该供应商。
+  EffortLevel default_effort = 3; // 默认思考强度；未配置时为 UNSPECIFIED。
+}
+
+message SetDefaultModelRequest {
+  ModelRef model = 1; // 默认模型引用。
+  EffortLevel effort = 2; // 默认思考强度。
+}
+
+message SetDefaultModelReply {}
+
+message GetDefaultModelRequest {}
+
+message GetDefaultModelReply {
+  bool configured = 1; // 用户是否显式配置过默认模型。
+  ModelRef model = 2; // 已配置的模型引用；未配置时为空。
+  EffortLevel effort = 3; // 已配置的思考强度；未配置时为 UNSPECIFIED。
+}
+
+message ClearDefaultModelRequest {}
+
+message ClearDefaultModelReply {}
+
+// ProviderUsageKind 余量目标类型。
+enum ProviderUsageKind {
+  PROVIDER_USAGE_KIND_UNSPECIFIED = 0;
+  PROVIDER_USAGE_KIND_ADDED_PROVIDER = 1; // 用户已添加的供应商。
+  PROVIDER_USAGE_KIND_OFFICIAL_SUBSCRIPTION = 2; // Agent 官方订阅。
+}
+
+// ProviderUsageRef 余量查询目标。
+message ProviderUsageRef {
+  ProviderUsageKind kind = 1; // 目标类型。
+  string id = 2; // 供应商 ID 或 Agent ID。
+}
+
+// ProviderUsageState 余量查询状态。
+enum ProviderUsageState {
+  PROVIDER_USAGE_STATE_UNSPECIFIED = 0;
+  PROVIDER_USAGE_STATE_AVAILABLE = 1; // 有可用余量数据。
+  PROVIDER_USAGE_STATE_UNAVAILABLE = 2; // 有查询方式但当前不可用。
+  PROVIDER_USAGE_STATE_UNSUPPORTED = 3; // 无查询方式或不支持。
+}
+
+// ProviderUsageWindowStatus 额度窗口状态。
+enum ProviderUsageWindowStatus {
+  PROVIDER_USAGE_WINDOW_STATUS_UNSPECIFIED = 0;
+  PROVIDER_USAGE_WINDOW_STATUS_OK = 1; // 正常。
+  PROVIDER_USAGE_WINDOW_STATUS_RATE_LIMITED = 2; // 已达上限/限流。
+}
+
+// ProviderUsageAmount 余额或金额类余量。
+message ProviderUsageAmount {
+  string id = 1; // 稳定标识，如 total / credits / extra_usage。
+  string label = 2; // 显示名，如 总余额 / 赠金 / 充值 / Credits。
+  string unit = 3; // 币种（CNY/USD）或 credits。
+  string total = 4; // 总额；金额用字符串保留上游精度。
+  string granted = 5; // 赠金，可为空。
+  string topped_up = 6; // 充值余额，可为空。
+  string used = 7; // 已用金额，可为空。
+}
+
+// ProviderUsageWindow 额度窗口。
+message ProviderUsageWindow {
+  string id = 1; // five_hour / weekly_limit / monthly / credits / gemini_pro 等。
+  string label = 2; // 显示名，如 5 小时 / 每周 / 每月。
+  double used_percent = 3; // 已用百分比 0-100；剩余由客户端计算。
+  int64 resets_at = 4; // 重置时间；0 表示未知。
+  ProviderUsageWindowStatus status = 5; // 窗口状态。
+  string used_value_usd = 6; // 已用金额（USD），可为空。
+  string max_value_usd = 7; // 额度上限（USD），可为空。
+}
+
+// ProviderUsage 归一化余量结果。
+message ProviderUsage {
+  ProviderUsageRef ref = 1; // 查询目标。
+  ProviderUsageState state = 2; // 查询状态。
+  string reason = 3; // 稳定原因码；可用时为空。
+  string plan_name = 4; // 计划名，可为空。
+  repeated ProviderUsageAmount amounts = 5; // 余额类结果。
+  repeated ProviderUsageWindow windows = 6; // 额度窗口。
+  int64 fetched_at = 7; // 最近一次成功查询时间。
+  bool stale = 8; // 是否为刷新失败后保留的上次结果。
+  string stale_reason = 9; // stale 时的失败原因码。
+}
+
+message ListProviderUsagesRequest {
+  bool refresh = 1; // 是否绕过 Daemon 缓存。
+}
+
+message ListProviderUsagesReply {
+  repeated ProviderUsage entries = 1; // 已添加供应商的余量。
+}
+
+message ListOfficialSubscriptionUsagesRequest {
+  bool refresh = 1; // 是否绕过 Daemon 缓存。
+}
+
+message ListOfficialSubscriptionUsagesReply {
+  repeated ProviderUsage entries = 1; // 官方订阅的余量。
+}
+
+message GetProviderUsageRequest {
+  ProviderUsageRef target = 1; // 余量目标。
+  bool refresh = 2; // 是否绕过 Daemon 缓存。
+}
+
+message GetProviderUsageReply {
+  ProviderUsage usage = 1; // 余量结果。
+}
+
+message ListOfficialSubscriptionsRequest {}
+
+// OfficialSubscription Agent 官方订阅元数据。
+message OfficialSubscription {
+  string agent_id = 1; // Agent ID，如 claude / codex / gemini。
+  string agent_name = 2; // Agent 显示名。
+  string provider_name = 3; // 官方厂商显示名。
+  bool installed = 4; // 是否已安装；当前列表只返回已安装项。
+  bool authenticated = 5; // 是否存在可用登录态。
+  bool subscription_login = 6; // 是否为订阅/OAuth 登录而非 API Key。
+  string login_status = 7; // 登录态：authenticated / unauthenticated / unknown。
+  string plan_name = 8; // 计划名，可为空。
+}
+
+message ListOfficialSubscriptionsReply {
+  repeated OfficialSubscription subscriptions = 1; // 官方订阅元数据。
+}
+
+// UsageAdapterOption 用量查询适配器选项。
+message UsageAdapterOption {
+  string id = 1; // 适配器 ID；空表示自动。
+  string label = 2; // 显示名。
+}
+
+// UsageTemplateOption 内置用量查询模板选项。
+message UsageTemplateOption {
+  string id = 1; // 模板 ID（generic-balance / newapi / sub2api / custom）。
+  string label = 2; // 显示名。
+  string recipe_json = 3; // 预填的自定义规则 JSON。
+}
+
+// ProviderUsageConfig 供应商用量查询配置。
+message ProviderUsageConfig {
+  bool enabled = 1; // 是否启用；未配置时默认启用。
+  string adapter = 2; // 手动适配器；空表示自动识别。
+  string base_url = 3; // Base URL 覆盖；空表示使用供应商端点。
+  string variant = 4; // personal / team；空表示默认。
+  string organization_id = 5; // 智谱团队组织 ID。
+  string project_id = 6; // 智谱团队项目 ID。
+  bool has_extra_credentials = 7; // 是否已配置额外凭据（不返回明文）。
+  string detected_adapter = 8; // 自动识别到的适配器；未识别为空。
+  repeated UsageAdapterOption adapters = 9; // 可用适配器选项。
+  string custom_recipe_json = 10; // 自定义用量规则 JSON；空表示未配置。
+  string template = 11; // 当前模板 ID；空表示未使用模板。
+  repeated UsageTemplateOption templates = 12; // 内置模板选项。
+}
+
+message GetProviderUsageConfigRequest {
+  string provider_id = 1; // 已添加供应商 ID。
+}
+
+message GetProviderUsageConfigReply {
+  ProviderUsageConfig config = 1; // 当前配置。
+}
+
+message SetProviderUsageConfigRequest {
+  string provider_id = 1; // 已添加供应商 ID。
+  bool enabled = 2; // 是否启用。
+  string adapter = 3; // 手动适配器；空表示自动。
+  string base_url = 4; // Base URL 覆盖。
+  string variant = 5; // personal / team。
+  string organization_id = 6; // 智谱团队组织 ID。
+  string project_id = 7; // 智谱团队项目 ID。
+  string access_key_id = 8; // 额外 AccessKey ID；仅写入。
+  string secret_access_key = 9; // 额外 Secret；仅写入。
+  bool clear_extra_credentials = 10; // 是否清除已保存的额外凭据。
+  string custom_recipe_json = 11; // 自定义用量规则 JSON；空表示清除。
+  string template = 12; // 模板 ID；空表示不使用模板。
+}
+
+message SetProviderUsageConfigReply {
+  ProviderUsageConfig config = 1; // 保存后的配置。
+}

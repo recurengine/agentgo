@@ -1,0 +1,78 @@
+appId: com.recurrengine.agentgo
+---
+# The harness fills the login credential before this flow runs; the flow only
+# submits it and continues with the authenticated UI.
+- tapOn:
+    id: "login-credential-submit"
+- extendedWaitUntil:
+    visible:
+      id: "sessions-screen"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "session-row-${SESSION_ID}"
+    timeout: 20000
+- tapOn:
+    id: "session-row-${SESSION_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "session-screen"
+    timeout: 20000
+- tapOn:
+    id: "session-view-trigger"
+- extendedWaitUntil:
+    visible:
+      id: "session-tab-changes-count"
+      text: "2"
+    timeout: 20000
+- assertNotVisible:
+    id: "session-tab-files-count"
+- tapOn:
+    id: "session-tab-changes"
+- extendedWaitUntil:
+    visible:
+      id: "changes-total"
+      text: "2"
+    timeout: 20000
+- assertVisible:
+    text: "README.md"
+- assertVisible:
+    text: "new.txt"
+- assertVisible:
+    text: "\\+1"
+- tapOn:
+    text: "new.txt"
+- extendedWaitUntil:
+    visible:
+      text: ".*\\+hello from mobile.*"
+    timeout: 20000
+- assertNotVisible:
+    text: ".*@@.*"
+- tapOn:
+    id: "app-bar-back"
+- tapOn:
+    id: "session-view-trigger"
+- tapOn:
+    id: "session-tab-files"
+- extendedWaitUntil:
+    visible:
+      id: "files-total"
+      text: "2"
+    timeout: 20000
+- assertVisible:
+    text: "new.txt"
+- tapOn:
+    text: "new.txt"
+- extendedWaitUntil:
+    visible:
+      text: ".*hello from mobile.*"
+    timeout: 20000
+- tapOn:
+    id: "app-bar-back"
+- tapOn:
+    id: "session-view-trigger"
+- extendedWaitUntil:
+    visible:
+      id: "session-tab-files-count"
+      text: "2"
+    timeout: 20000

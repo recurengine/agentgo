@@ -1,0 +1,3 @@
+{"turn":1,"seq":1,"type":"delta","payload":{"text":"orphan"}}
+{"turn":1,"seq":2,"type":"usage","payload":{"inputTokens":3,"outputTokens":2}}
+{"turn":1,"seq":3,"type":"completed","payload":{"text":"orphan"}}

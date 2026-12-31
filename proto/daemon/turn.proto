@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package daemon;
+
+import "daemon/model.proto";
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service TurnService {
+  // 启动一轮对话，可覆盖模型与 effort。
+  rpc StartTurn(StartTurnRequest) returns (StartTurnReply);
+  // 向正在执行的 turn 追加一条用户消息（steering）。
+  rpc SteerTurn(SteerTurnRequest) returns (SteerTurnReply);
+  // 中断会话中正在执行的 turn。
+  rpc InterruptTurn(InterruptTurnRequest) returns (InterruptTurnReply);
+  // 响应 Agent 发起的权限请求。
+  rpc RespondPermission(RespondPermissionRequest) returns (RespondPermissionReply);
+  // 响应计划审批（in-turn 或 post-turn）。
+  rpc RespondPlanApproval(RespondPlanApprovalRequest) returns (RespondPlanApprovalReply);
+}
+
+// TurnStatus turn 状态。
+enum TurnStatus {
+  TURN_STATUS_UNSPECIFIED = 0;
+  TURN_STATUS_RUNNING = 1; // 正在执行。
+  TURN_STATUS_COMPLETED = 2; // 已完成。
+  TURN_STATUS_FAILED = 3; // 执行失败。
+  TURN_STATUS_CANCELED = 4; // 已取消。
+}
+
+// TurnSnapshot turn 开始时冻结的模型与路由快照。
+message TurnSnapshot {
+  int64 turn_id = 1; // 快照所属 turn 的数字标识。
+  ModelRef model = 2; // 本轮使用的模型。
+  EffortLevel effort = 3; // 本轮使用的思考强度。
+  Route route = 4; // 本轮生效的路由方式。
+  Protocol resolved_protocol = 5; // 解析出的出站协议；仅 gateway 路由填充。
+  string resolved_upstream_model_id = 6; // 解析出的上游模型 ID。
+  string agent_version = 7; // 本轮使用的 Agent 版本。
+  string gateway_version = 8; // 本轮使用的网关版本；native 路由为空。
+  string mode = 9; // 本轮冻结的执行模式；Agent 未声明模式时为空。
+}
+
+// Turn 一轮对话的执行状态。
+message Turn {
+  int64 id = 1; // turn 在本机的数字标识。
+  int64 created_at = 2; // 创建时间（Unix 毫秒）。
+  int64 session_id = 3; // 所属会话的数字标识。
+  string client_turn_id = 4; // 客户端幂等标识。
+  TurnStatus status = 5; // turn 状态。
+  TurnSnapshot snapshot = 6; // 本轮冻结的快照。
+}
+
+message StartTurnRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string client_turn_id = 2; // 客户端幂等标识；相同值重复提交返回同一 turn。
+  string input = 3; // 用户输入文本。
+  ModelRef model_override = 4; // 本轮模型覆盖；优先于会话期望模型。
+  EffortLevel effort_override = 5; // 本轮思考强度覆盖；优先于会话期望 effort。
+  repeated string attachment_ids = 6; // 本轮绑定的附件 ID；字节不进入请求。
+}
+
+message StartTurnReply {
+  Turn turn = 1; // 创建或复用的 turn。
+  TurnSnapshot snapshot = 2; // 本轮冻结的快照，与 turn 后续事件引用同一份。
+}
+
+message SteerTurnRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string client_message_id = 2; // 客户端幂等标识；相同值重复提交返回同一结果。
+  string input = 3; // 追加的用户输入文本；必须是非空普通文本。
+}
+
+message SteerTurnReply {
+  int64 turn_id = 1; // 被注入的 turn ID。
+  string message_id = 2; // durable 用户行 ID。
+}
+
+message InterruptTurnRequest {
+  int64 session_id = 1; // 目标会话 ID。
+}
+
+message InterruptTurnReply {}
+
+message RespondPermissionRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  int64 permission_id = 2; // 要响应的权限请求 ID。
+  bool allow = 3; // 是否允许。
+}
+
+message RespondPermissionReply {}
+
+message RespondPlanApprovalRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string approval_id = 2; // 计划审批 ID。
+  string option_id = 3; // 适配器声明的选项 ID。
+  string feedback = 4; // feedback 选项的反馈文本；其他选项为空。
+}
+
+message RespondPlanApprovalReply {
+  bool accepted = 1; // 是否接受；重复提交相同选项也返回 true。
+  int64 turn_id = 2; // 实现轮 ID；in-turn 或 stay 时为空。
+  string error = 3; // 失败原因；成功时为空。
+}

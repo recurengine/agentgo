@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// 公共协议
+// ============================================================================
+
+// ---- 心跳 ----
+
+// PingCall 心跳请求。
+message PingCall {}
+
+// PingResult 心跳响应。
+message PingResult {
+  bool pong = 1; // 固定为 true。
+}
+
+// EmptyResult 无结果响应。
+message EmptyResult {}
+
+// 请求电脑用默认浏览器打开一个本地服务地址。
+message OpenUrlOnComputerCall {
+  string url = 1; // 仅允许 http(s)，且 host 必须为本机/私有地址。
+}

@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// 工作区文件
+// ============================================================================
+
+// Change 会话工作区文件变更元数据；diff 按需通过 get_change_diff 读取。
+message Change {
+  string path = 1; // 相对路径。
+  string status = 2; // 变更状态。
+  int32 additions = 3; // 新增行数；只统计 hunk 内容行。
+  int32 deletions = 4; // 删除行数；只统计 hunk 内容行。
+  bool binary = 5; // 是否二进制。
+  bool truncated = 6; // 行数是否因超限不完整。
+}
+
+// DirEntry 工作区目录的直接子项。
+message DirEntry {
+  string path = 1; // 工作区相对路径。
+  string name = 2; // 显示名。
+  bool directory = 3; // 是否为目录。
+  int64 size = 4; // 文件字节数；目录为 0。
+  int64 updated_at = 5; // 文件修改时间（Unix 毫秒）；目录为 0。
+}
+
+// ---- 工作区方法 ----
+
+// GetChangesCall 读取会话变更元数据。
+// 触发帧：手机打开「变更」视图；summary revision 变化时刷新。
+message GetChangesCall {
+  string session_id = 1; // 会话 ID。
+  optional string known_revision = 2; // 已加载列表对应的 revision；未加载不传。
+}
+
+// GetChangesResult 文件变更结果；unchanged 时 changes 为空。
+message GetChangesResult {
+  repeated Change changes = 1; // 变更元数据列表。
+  string error = 2; // 获取失败原因；成功时为空。
+  string revision = 3; // 工作区 revision；无法确定时为空。
+  bool unchanged = 4; // 与 known_revision 相同，列表未变化。
+  bool truncated = 5; // 列表是否被上限截断。
+}
+
+// GetChangeDiffCall 读取单个变更文件的 diff。
+// 触发帧：用户展开某条变更。
+message GetChangeDiffCall {
+  string session_id = 1; // 会话 ID。
+  string path = 2; // 必须来自当前 get_changes 结果。
+}
+
+// GetChangeDiffResult 单文件变更 diff。
+message GetChangeDiffResult {
+  string path = 1; // 相对路径。
+  string diff = 2; // 文本 diff；二进制或仅中转时为空。
+  bool binary = 3; // 是否二进制。
+  bool truncated = 4; // 内联 diff 是否截断。
+  string error = 5; // 读取失败原因；成功时为空。
+  string revision = 6; // 生成时的工作区 revision，用于丢弃过期结果。
+  int64 size = 7; // 完整 diff 字节数；无法确定时为 0。
+  string sha256 = 8; // 完整 diff 的 SHA-256；无法中转时为空。
+  bool transfer = 9; // 完整 diff 是否可经文件存储中转。
+  int64 transfer_max_bytes = 10; // 服务端配置的单文件传输上限；无法取得时为 0。
+}
+
+// ReadWorkspaceFileCall 读取工作区文件全文。
+// 触发帧：用户点开「文件」视图中的某条文件。
+message ReadWorkspaceFileCall {
+  string session_id = 1; // 会话 ID。
+  string path = 2; // 会话工作区内的相对路径。
+}
+
+// ReadWorkspaceFileResult 工作区文件全文。
+message ReadWorkspaceFileResult {
+  string path = 1; // 相对路径。
+  string content = 2; // 文本内容；二进制或仅中转时为空。
+  int64 size = 3; // 文件字节数。
+  bool binary = 4; // 是否二进制。
+  bool truncated = 5; // 内联内容是否因上限截断。
+  string error = 6; // 读取失败原因；成功时为空。
+  string sha256 = 7; // 完整内容的 SHA-256；无法中转时为空。
+  bool transfer = 8; // 完整内容是否可经文件存储中转。
+  int64 transfer_max_bytes = 9; // 服务端配置的单文件传输上限；无法取得时为 0。
+}
+
+// WorkspaceContentKind 需要中转的工作区内容类型。
+enum WorkspaceContentKind {
+  WORKSPACE_CONTENT_KIND_UNSPECIFIED = 0;
+  WORKSPACE_CONTENT_KIND_FILE = 1; // 工作区文件内容。
+  WORKSPACE_CONTENT_KIND_DIFF = 2; // 单文件变更 diff。
+}
+
+// StageWorkspaceContentCall 加密上传当前工作区内的完整内容。
+message StageWorkspaceContentCall {
+  string session_id = 1; // 会话 ID。
+  WorkspaceContentKind kind = 2; // 内容类型。
+  string path = 3; // 会话工作区内的相对路径；diff 必须来自当前变更列表。
+  optional string transfer_id = 4; // 手机生成的传输标识；存在时 Daemon 推送上传进度。
+}
+
+// StageWorkspaceContentResult 中转内容标识。
+message StageWorkspaceContentResult {
+  string sha256 = 1; // 完整内容的 SHA-256，同时作为服务端对象 ID。
+  int64 size = 2; // 完整内容字节数。
+  bool binary = 3; // 是否二进制。
+  string error = 4; // 中转失败原因；成功时为空。
+  bool uploaded = 5; // 本次是否实际向文件存储发送了内容；Stat 命中为 false。
+}
+
+// ListDirCall 读取某个工作区目录的直接子项。
+// 触发帧：手机打开「文件」视图（根目录）或展开某个目录。
+message ListDirCall {
+  string session_id = 1; // 会话 ID。
+  optional string directory = 2; // 工作区相对目录；省略或空字符串表示根目录。
+  optional string known_revision = 3; // 该目录上次结果的 revision；未加载不传。
+  optional uint32 limit = 4; // 每页条目数；省略时使用 Daemon 默认值。
+  optional string after = 5; // 上一页返回的 next_after，用于继续分页。
+}
+
+// ListDirResult 目录条目结果；unchanged 时 entries 为空。
+message ListDirResult {
+  repeated DirEntry entries = 1; // 该目录的直接子项。
+  string error = 2; // 获取失败原因；成功时为空。
+  string revision = 3; // 该目录直接子项的 revision；分页后续页为空。
+  bool unchanged = 4; // 与 known_revision 相同，目录未变化。
+  bool has_more = 5; // 是否还有后续页。
+  string next_after = 6; // 下一页游标；has_more 为 true 时有效。
+}

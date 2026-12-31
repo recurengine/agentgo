@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package server;
+
+option go_package = "server/pkg/gen/server;server";
+
+// ClientConfigService 下发服务端当前生效的客户端配置。
+// 后续配置按领域扩展 ServerConfig 字段，调用方通过同一个 GetConfig 读取。
+service ClientConfigService {
+  // 获取服务端当前生效的客户端配置（需 Daemon 或手机会话）。
+  rpc GetConfig(GetConfigRequest) returns (GetConfigReply);
+}
+
+message GetConfigRequest {}
+
+message GetConfigReply {
+  ServerConfig config = 1;
+}
+
+message ServerConfig {
+  // 文件存储与传输配置。
+  FileStorageConfig file_storage = 1;
+}
+
+message FileStorageConfig {
+  // 单个文件对象允许上传的最大明文字节数；与上传校验使用同一配置。
+  int64 max_plaintext_bytes = 1;
+}

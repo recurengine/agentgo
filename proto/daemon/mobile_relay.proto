@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service MobileRelayService {
+  // 获取移动中继的电脑 ID、配对密钥、启用意图与连接状态。
+  rpc GetMobileRelayInfo(GetMobileRelayInfoRequest) returns (GetMobileRelayInfoReply);
+  // 启用/关闭移动中继；账号会话由 Daemon 云会话提供。
+  rpc SetMobileRelay(SetMobileRelayRequest) returns (SetMobileRelayReply);
+  // 轮换电脑级配对密钥并撤销该电脑的全部配对。
+  rpc ResetMobilePairingKey(ResetMobilePairingKeyRequest) returns (ResetMobilePairingKeyReply);
+}
+
+message GetMobileRelayInfoRequest {}
+
+message GetMobileRelayInfoReply {
+  uint64 computer_id = 1; // 本机作为移动中继的电脑 ID。
+  string pairing_key = 2; // 本机配对密钥（仅限本机认证调用方；服务端永不接收）。
+  bool enabled = 3; // 用户是否允许手机接入（持久化意图）。
+  bool connected = 4; // 中继 socket 是否已连接。
+  bool auth_lost = 5; // 云会话是否失效，需要重新登录。
+  string last_error = 6; // 最近一次连接错误（可诊断文本，不含令牌）。
+}
+
+message SetMobileRelayRequest {
+  bool enabled = 1; // 是否启用移动中继。
+}
+
+message SetMobileRelayReply {
+  bool enabled = 1; // 保存后的启用状态。
+}
+
+message ResetMobilePairingKeyRequest {}
+
+message ResetMobilePairingKeyReply {
+  uint64 computer_id = 1; // 本机电脑 ID。
+  string pairing_key = 2; // 轮换后的新配对密钥（仅限本机认证调用方）。
+  bool all_revoked = 3; // 服务端配对是否全部撤销成功。
+  int32 revoked_devices = 4; // 成功撤销的设备数。
+  string revocation_error = 5; // 可诊断的撤销失败信息，不含令牌或密钥。
+}

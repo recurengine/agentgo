@@ -1,0 +1,48 @@
+{
+  "name": "@agentgo/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "build": "electron-vite build",
+    "dev": "electron-vite dev --watch"
+  },
+  "dependencies": {
+    "@agentgo/client": "workspace:*",
+    "@agentgo/config": "workspace:*",
+    "@agentgo/core": "workspace:*",
+    "@agentgo/i18n": "workspace:*",
+    "@agentgo/llm": "workspace:*",
+    "@agentgo/markdown": "workspace:*",
+    "@agentgo/proto": "workspace:*",
+    "@bufbuild/protobuf": "^2.2.0",
+    "@connectrpc/connect": "^2.0.0",
+    "@connectrpc/connect-web": "^2.0.0",
+    "@noble/hashes": "^2.0.0",
+    "@tanstack/react-virtual": "^3.14.32",
+    "electron-log": "^5.4.4",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-is": "^19.3.1",
+    "recharts": "^3.11.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.10",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "electron": "^38.0.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^4.0.0",
+    "jsdom": "^26.1.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.4"
+  },
+  "description": "agentgo desktop client",
+  "homepage": "https://github.com/recurengine/agentgo",
+  "desktopName": "agentgo.desktop",
+  "author": "agentgo"
+}

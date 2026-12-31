@@ -1,0 +1,29 @@
+{
+  "name": "@agentgo/daemon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/main.ts",
+  "scripts": {
+    "build": "node ../../scripts/build-daemon.mjs"
+  },
+  "dependencies": {
+    "@agentgo/agent-runtime": "workspace:*",
+    "@agentgo/client": "workspace:*",
+    "@agentgo/config": "workspace:*",
+    "@agentgo/core": "workspace:*",
+    "@agentgo/crypto": "workspace:*",
+    "@agentgo/llm": "workspace:*",
+    "@agentgo/proto": "workspace:*",
+    "@agentgo/provider": "workspace:*",
+    "@agentgo/provider-claude": "workspace:*",
+    "@agentgo/provider-codex": "workspace:*",
+    "@bufbuild/protobuf": "^2.2.0",
+    "@connectrpc/connect": "^2.0.0",
+    "@connectrpc/connect-node": "^2.0.0",
+    "@agentgo/provider-cli": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

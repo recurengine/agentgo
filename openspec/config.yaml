@@ -1,0 +1,19 @@
+schema: spec-driven
+
+# 项目上下文：注入所有 artifact 指令。只放无法从代码直接推断的治理约束。
+context: |
+  agentgo 文档治理：
+  - openspec/specs/ 是系统行为需求的唯一权威；docs/ 是产品意图、架构、技术选型、测试标准与设计依据，不是行为验收契约。
+  - specs 只写外部可见行为；内部类/函数名、库选型、实现步骤留在 docs/ 或 design.md、tasks.md。
+  - 行为与 docs 冲突时以 specs 为准，并修正 docs，不得保留两份事实。
+  - 新增或改变行为必须通过 OpenSpec change，完成并归档/同步到 openspec/specs/。
+
+# 按 artifact 追加规则。只引用规范来源，不复述条文。
+rules:
+  specs:
+    - "每个 Scenario 必须有稳定锚点；锚点与命名规范见 docs/testing.md §9。"
+  design:
+    - "包含 Test Mapping 表；列定义与最低层规则见 docs/testing.md §9。"
+  tasks:
+    - "按受影响测试层列出测试任务；省略某层须写明理由，规则见 docs/testing.md §9。"
+skillsScope: project

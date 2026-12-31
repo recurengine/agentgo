@@ -1,0 +1,5 @@
+{"turn":1,"seq":1,"type":"delta","payload":{"text":"need permission"}}
+{"turn":1,"seq":2,"type":"permission_request","payload":{"requestId":"perm-1","kind":"tool","detail":"run tests"}}
+{"turn":1,"seq":3,"type":"delta","payload":{"text":" allowed"}}
+{"turn":1,"seq":4,"type":"usage","payload":{"inputTokens":3,"outputTokens":2}}
+{"turn":1,"seq":5,"type":"completed","payload":{"text":"need permission allowed"}}

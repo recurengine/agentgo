@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+// AttachmentService 管理会话附件的分块上传与读取。
+// 字节只存放在 Daemon 本地，不进入 turn 请求或 durable 事件。
+service AttachmentService {
+  // 开始一次附件上传，返回 upload ID。
+  rpc BeginAttachment(BeginAttachmentRequest) returns (BeginAttachmentReply);
+  // 按 offset 追加一块附件数据。
+  rpc AppendAttachment(AppendAttachmentRequest) returns (AppendAttachmentReply);
+  // 提交上传并返回会话级附件引用。
+  rpc CommitAttachment(CommitAttachmentRequest) returns (CommitAttachmentReply);
+  // 中止上传并清理 staging。
+  rpc AbortAttachment(AbortAttachmentRequest) returns (AbortAttachmentReply);
+  // 按 offset 分块读取已提交的附件。
+  rpc ReadAttachment(ReadAttachmentRequest) returns (stream ReadAttachmentReply);
+}
+
+// AttachmentRef 是已提交附件的元数据。
+message AttachmentRef {
+  string id = 1; // 会话级附件 ID。
+  string name = 2; // 原始文件名（已清洗）。
+  string mime_type = 3; // 附件 MIME 类型。
+  int64 size = 4; // 字节数。
+  string sha256 = 5; // 内容 SHA-256（十六进制）。
+}
+
+message BeginAttachmentRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string client_turn_id = 2; // 客户端本轮幂等标识。
+  string client_attachment_id = 3; // 客户端本地附件 ID，用于去重。
+  string name = 4; // 原始文件名。
+  string mime_type = 5; // 附件 MIME 类型。
+  int64 size = 6; // 声明字节数；必须与实际一致。
+  string sha256 = 7; // 声明内容 SHA-256。
+}
+
+message BeginAttachmentReply {
+  string upload_id = 1; // 本次上传的 staging ID。
+}
+
+message AppendAttachmentRequest {
+  string upload_id = 1; // BeginAttachment 返回的 upload ID。
+  int64 offset = 2; // 本块在文件中的起始偏移。
+  bytes data = 3; // 本块字节。
+}
+
+message AppendAttachmentReply {
+  int64 accepted = 1; // 已接收的总字节数。
+}
+
+message CommitAttachmentRequest {
+  string upload_id = 1; // 要提交的 upload ID。
+}
+
+message CommitAttachmentReply {
+  AttachmentRef attachment = 1; // 提交后的附件引用。
+}
+
+message AbortAttachmentRequest {
+  string upload_id = 1; // 要中止的 upload ID。
+}
+
+message AbortAttachmentReply {}
+
+message ReadAttachmentRequest {
+  int64 session_id = 1; // 附件所属会话 ID。
+  string attachment_id = 2; // 附件 ID。
+  int64 offset = 3; // 起始偏移。
+}
+
+message ReadAttachmentReply {
+  bytes data = 1; // 本块字节。
+  bool eof = 2; // 是否已到文件末尾。
+  int64 total_size = 3; // 附件总字节数。
+}

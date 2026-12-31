@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// 事件与订阅
+// ============================================================================
+
+// RowKind durable 事件行类型。
+enum RowKind {
+  ROW_KIND_UNSPECIFIED = 0;
+  ROW_KIND_LINE = 1; // transcript 行。
+  ROW_KIND_DAEMON = 2; // Daemon 生命周期事件。
+}
+
+// EventType durable 事件类型；按号段区分两套词汇：
+// 1–99 为 transcript 行类型，100 起为 Daemon 生命周期事件。
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+
+  // 1–99：transcript 行类型（provider JSONL）。
+  EVENT_TYPE_LINE_USER = 1; // user 行。
+  EVENT_TYPE_LINE_ASSISTANT = 2; // assistant 行。
+  EVENT_TYPE_LINE_SYSTEM = 3; // system 行。
+  EVENT_TYPE_LINE_ATTACHMENT = 4; // attachment 行。
+
+  // 100 起：Daemon 生命周期事件。
+  EVENT_TYPE_DAEMON_SESSION_CREATED = 100; // 会话创建。
+  EVENT_TYPE_DAEMON_SESSION_UPDATED = 101; // 会话更新。
+  EVENT_TYPE_DAEMON_SESSION_STATUS_CHANGED = 102; // 会话状态变化。
+  EVENT_TYPE_DAEMON_SESSION_ENDED = 103; // 会话结束。
+  EVENT_TYPE_DAEMON_SESSION_AGENT_CHANGED = 104; // 会话 Agent 切换。
+  EVENT_TYPE_DAEMON_SESSION_MODE_CHANGED = 105; // 会话模式切换。
+  EVENT_TYPE_DAEMON_SESSION_MODEL_CHANGED = 106; // 会话模型切换。
+  EVENT_TYPE_DAEMON_SESSION_EFFORT_CHANGED = 107; // 会话思考强度切换。
+  EVENT_TYPE_DAEMON_SESSION_NATIVE_CHANGED = 109; // 原生上下文变化。
+  EVENT_TYPE_DAEMON_TURN_STARTED = 110; // turn 开始。
+  EVENT_TYPE_DAEMON_TURN_COMPLETED = 111; // turn 完成。
+  EVENT_TYPE_DAEMON_TURN_FAILED = 112; // turn 失败。
+  EVENT_TYPE_DAEMON_TURN_CANCELED = 113; // turn 取消。
+  EVENT_TYPE_DAEMON_PERMISSION_REQUESTED = 114; // 权限请求。
+  EVENT_TYPE_DAEMON_PERMISSION_RESOLVED = 115; // 权限响应。
+  EVENT_TYPE_DAEMON_PLAN_APPROVAL_REQUESTED = 116; // 计划审批请求。
+  EVENT_TYPE_DAEMON_PLAN_APPROVAL_RESOLVED = 117; // 计划审批响应。
+}
+
+// Event durable 会话事件；不含 native session id。
+message Event {
+  int64 seq = 1; // 会话内事件序号。
+  string session_id = 2; // 会话 ID。
+  optional string turn_id = 3; // turn ID。
+  EventType type = 4; // 事件类型；按号段区分行类型与 Daemon 事件。
+  string payload_json = 5; // durable 载荷 JSON。
+  int64 created_at = 6; // 创建时间（Unix 毫秒）。
+  optional RowKind row_kind = 7; // 行类型。
+  optional string uuid = 8; // 行 uuid。
+  optional string parent_uuid = 9; // 父行 uuid。
+  optional string subpath = 10; // 子代理路径。
+  optional bool is_sidechain = 11; // 是否子代理行。
+  optional string timestamp = 12; // 原始行时间戳。
+  optional string provider = 13; // provider family。
+}
+
+// LiveEventType live 事件类型。
+enum LiveEventType {
+  LIVE_EVENT_TYPE_UNSPECIFIED = 0;
+  LIVE_EVENT_TYPE_TURN_SNAPSHOT = 1; // 进行中 turn 快照。
+  LIVE_EVENT_TYPE_TURN_DELTA = 2; // 流式文本增量。
+  LIVE_EVENT_TYPE_TURN_ITEM_STARTED = 3; // item 开始。
+  LIVE_EVENT_TYPE_TURN_ITEM_COMPLETED = 4; // item 完成。
+  LIVE_EVENT_TYPE_TURN_USAGE = 5; // token 用量。
+  LIVE_EVENT_TYPE_WORKSPACE_SUMMARY = 6; // 工作区变更计数（会话级，无 turn）。
+  LIVE_EVENT_TYPE_WORKSPACE_TRANSFER_PROGRESS = 7; // 上传阶段进度（瞬时，绑定 transfer_id）。
+}
+
+// LiveEvent 实时事件；无游标。
+message LiveEvent {
+  string session_id = 1; // 会话 ID。
+  optional string turn_id = 2; // turn ID。
+  LiveEventType type = 3; // 事件类型。
+  string payload_json = 4; // 事件载荷 JSON。
+  int64 created_at = 5; // 创建时间（Unix 毫秒）。
+}
+
+// ---- 订阅与事件同步 ----
+
+// SyncSubscriptionsCall 全量同步该连接的 session 订阅，同时作为租约续期。
+message SyncSubscriptionsCall {
+  repeated string session_ids = 1; // 期望订阅的会话 ID 集合。
+}
+
+// SyncSubscriptionsResult 订阅同步结果。
+message SyncSubscriptionsResult {
+  bool synced = 1; // 固定为 true。
+}
+
+// SessionEventsChanged durable 事件变更通知；不含事件正文。
+message SessionEventsChanged {
+  string session_id = 1; // 会话 ID。
+  int64 last_seq = 2; // 最新 durable 游标。
+}
+
+// SessionsChanged 会话列表变更广播；客户端按本地游标增量拉取。
+message SessionsChanged {}
+
+// ResubscribeRequired Daemon 上线广播：手机立即重发 session 订阅。
+message ResubscribeRequired {}
+
+// ListSessionEventsCall 分页读取 durable 事件。
+message ListSessionEventsCall {
+  string session_id = 1; // 会话 ID。
+  int64 after_seq = 2; // 正向游标：只返回该游标之后的事件。设置 before_seq 时忽略。
+  optional int32 limit = 3; // 每页数量；缺省使用 Daemon 默认值。
+  optional int64 before_seq = 4; // 反向游标（排他）：设置时返回该游标之前的最新一页，仍按 seq 升序。
+}
+
+// ListSessionEventsResult 事件分页结果。
+message ListSessionEventsResult {
+  repeated Event events = 1; // 按 seq 升序的事件。
+  int64 last_seq = 2; // 读取时最新游标。
+  int64 first_seq = 3; // 读取时该会话最早的 durable 游标；无事件为 0。
+}

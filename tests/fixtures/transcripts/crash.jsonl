@@ -1,0 +1,2 @@
+{"turn":1,"seq":1,"type":"delta","payload":{"text":"about to crash"}}
+{"turn":1,"seq":2,"type":"error","payload":{"message":"agent worker exited","code":"worker_exit"}}

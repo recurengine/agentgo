@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// 附件
+// ============================================================================
+
+// AttachmentMeta 已提交附件元数据。
+message AttachmentMeta {
+  string id = 1; // 附件 ID。
+  string name = 2; // 文件名。
+  string mime_type = 3; // MIME 类型。
+  int64 size = 4; // 字节数。
+  string sha256 = 5; // 内容 SHA-256。
+}
+
+// StageAttachmentBeginCall 开始附件上传。
+message StageAttachmentBeginCall {
+  string session_id = 1; // 会话 ID。
+  string client_turn_id = 2; // 客户端 turn 幂等 ID。
+  string client_attachment_id = 3; // 客户端附件幂等 ID。
+  string name = 4; // 文件名。
+  string mime_type = 5; // MIME 类型。
+  int64 size = 6; // 声明字节数。
+  string sha256 = 7; // 声明内容 SHA-256。
+}
+
+// StageAttachmentBeginResult 开始上传结果。
+message StageAttachmentBeginResult {
+  string upload_id = 1; // 上传 ID。
+}
+
+// StageAttachmentChunkCall 上传附件分块。
+message StageAttachmentChunkCall {
+  string session_id = 1; // 会话 ID。
+  string upload_id = 2; // 上传 ID。
+  int64 offset = 3; // 分块偏移。
+  bytes data = 4; // 分块字节。
+}
+
+// StageAttachmentChunkResult 上传分块结果。
+message StageAttachmentChunkResult {
+  int64 accepted = 1; // 已接收字节数。
+}
+
+// StageAttachmentCommitCall 提交附件上传。
+message StageAttachmentCommitCall {
+  string session_id = 1; // 会话 ID。
+  string upload_id = 2; // 上传 ID。
+}
+
+// StageAttachmentCommitResult 提交附件结果。
+message StageAttachmentCommitResult {
+  AttachmentMeta attachment = 1; // 附件元数据。
+}
+
+// StageAttachmentAbortCall 中止附件上传。
+message StageAttachmentAbortCall {
+  string session_id = 1; // 会话 ID。
+  string upload_id = 2; // 上传 ID。
+}
+
+// ReadAttachmentCall 读取附件。
+message ReadAttachmentCall {
+  string session_id = 1; // 会话 ID。
+  string attachment_id = 2; // 附件 ID。
+  optional int64 offset = 3; // 起始偏移；缺省 0。
+  optional int64 length = 4; // 读取长度；缺省分块大小。
+}
+
+// ReadAttachmentResult 读取附件结果。
+message ReadAttachmentResult {
+  bytes data = 1; // 分块字节。
+  bool eof = 2; // 是否已到末尾。
+  int64 total_size = 3; // 附件总字节数。
+}

@@ -1,0 +1,24 @@
+.idea/
+node_modules/
+dist/
+out/
+coverage/
+test-results/
+.turbo/
+*.log
+.env
+.env.*
+# 仅跟踪本地开发 Docker Compose 部署模板；deploy/.env 由 ./deploy-server.sh 首次运行时从模板生成，不纳入版本控制。
+!deploy/.env.example
+.DS_Store
+*.tsbuildinfo
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/.expo/
+apps/desktop/resources/cli.js
+
+/data/
+release/
+
+# 本机 Claude 权限配置，不随仓库公开。
+.claude/settings.local.json

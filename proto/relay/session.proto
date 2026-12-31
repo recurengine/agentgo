@@ -1,0 +1,219 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+import "daemon/model.proto";
+
+// ============================================================================
+// 会话
+// ============================================================================
+
+// SessionStatus 手机会话状态。
+enum SessionStatus {
+  SESSION_STATUS_UNSPECIFIED = 0;
+  SESSION_STATUS_COMPLETED = 1; // 已完成。
+  SESSION_STATUS_RUNNING = 2; // 运行中。
+  SESSION_STATUS_PENDING = 3; // 待处理（等待权限）。
+  SESSION_STATUS_ENDED = 4; // 已结束。
+}
+
+// SessionGitState 手机会话工作区的 Git 状态。
+enum SessionGitState {
+  SESSION_GIT_STATE_UNSPECIFIED = 0; // 无可展示状态。
+  SESSION_GIT_STATE_UNCOMMITTED = 1; // 工作区有未提交变更。
+  SESSION_GIT_STATE_UNMERGED = 2;    // 基线以来的提交未被任何其他分支包含。
+}
+
+// SessionGitStatus 手机会话工作区的 Git 状态摘要。
+message SessionGitStatus {
+  SessionGitState state = 1; // 展示状态。
+  string branch = 2; // 当前分支；detached HEAD 时为空。
+  int32 change_count = 3; // 未提交变更条目数。
+  int32 commit_count = 4; // 基线以来的提交数。
+}
+
+// Session 手机会话快照。
+message Session {
+  string id = 1; // 会话 ID。
+  string agent_id = 2; // 当前 Agent。
+  SessionStatus status = 3; // 会话状态。
+  string title = 4; // 标题。
+  int64 created_at = 5; // 创建时间（Unix 毫秒）。
+  int64 updated_at = 6; // 更新时间（Unix 毫秒）。
+  int64 last_user_message_at = 7; // 最后一条用户消息时间（Unix 毫秒）。
+  optional daemon.ModelRef desired_model = 8; // 期望模型。
+  optional daemon.EffortLevel desired_effort = 9; // 期望思考强度。
+  optional string desired_mode = 10; // 期望执行模式。
+  optional string project_id = 11; // 项目 ID。
+  optional string project_path = 12; // 项目路径。
+  int64 last_seq = 13; // 最新 durable 游标。
+  optional SessionNativeContext native_context = 14; // 原生上下文元数据。
+  optional SessionGitStatus git_status = 15; // Git 工作区状态；无可展示状态时省略。
+  optional string git_branch = 16; // 会话工作区当前分支；detached HEAD、非 Git 或探测失败时省略。
+}
+
+// SessionNativeContext 会话的原生上下文元数据；不含 native session id。
+message SessionNativeContext {
+  string agent_id = 1; // 原生会话所属 Agent。
+  string route = 2; // native / gateway。
+  string state = 3; // 原生上下文状态。
+  int64 covered_through_seq = 4; // 已覆盖的 durable 水位。
+}
+
+// SwitchEffectiveAt 模式/模型切换的生效时机。
+enum SwitchEffectiveAt {
+  SWITCH_EFFECTIVE_AT_UNSPECIFIED = 0;
+  SWITCH_EFFECTIVE_AT_CURRENT_TURN = 1; // 已应用到当前 turn。
+  SWITCH_EFFECTIVE_AT_NEXT_TURN = 2; // 无 active turn；下一条消息生效。
+}
+
+// SwitchStrategy 模式/模型切换采用的即时策略。
+enum SwitchStrategy {
+  SWITCH_STRATEGY_UNSPECIFIED = 0;
+  SWITCH_STRATEGY_LIVE = 1; // 适配器在当前 turn 内原位切换。
+  SWITCH_STRATEGY_RESTART = 2; // Daemon 中断当前 turn 并以新设置续跑。
+  SWITCH_STRATEGY_NONE = 3; // 无 active turn，只写 desired。
+}
+
+// ---- 会话方法 ----
+
+// ListSessionsCall 分页列出会话。
+message ListSessionsCall {
+  optional int64 before_updated_at = 1; // 上一页末尾的 updated_at；首页省略。
+  optional string before_session_id = 2; // 相同时间戳的会话 ID 兜底游标。
+  optional int32 limit = 3; // 每页数量；省略使用 Daemon 默认值。
+}
+
+// ListSessionsResult 会话列表分页结果。
+message ListSessionsResult {
+  repeated Session sessions = 1; // 按 (updated_at, session_id) 降序的一页会话。
+  bool has_more = 2; // 是否还有下一页。
+  optional int64 next_updated_at = 3; // 下一页游标时间；has_more 时有效。
+  optional string next_session_id = 4; // 下一页游标会话 ID。
+}
+
+// GetSessionCall 读取会话。
+message GetSessionCall {
+  string session_id = 1; // 会话 ID。
+}
+
+// GetSessionResult 单会话结果。
+message GetSessionResult {
+  Session session = 1; // 会话快照。
+  string store_epoch = 2; // Daemon 数据库实例标识；变化表示本地缓存失效。
+}
+
+// SetSessionModelCall 切换会话模型。
+message SetSessionModelCall {
+  string session_id = 1; // 会话 ID。
+  daemon.ModelRef model = 2; // 目标模型。
+  daemon.EffortLevel effort = 3; // 目标思考强度。
+  string client_request_id = 4; // 客户端幂等 ID。
+  bool remember_model = 5; // 是否记录为项目上次模型选择。
+  bool remember_effort = 6; // 是否记录为项目上次强度选择。
+  bool auto_fallback = 7; // 自动回退仅允许在未运行任务时匹配空闲标识。
+}
+
+// SetSessionModelResult 切换模型结果。
+message SetSessionModelResult {
+  bool effort_adjusted = 2; // effort 是否被调整。
+  SwitchEffectiveAt effective_at = 3; // 实际生效时机。
+  SwitchStrategy strategy = 4; // 实际采用的切换策略。
+  string turn_id = 5; // current_turn 时对应的 turn；restart 时为新 turn。
+}
+
+// SetSessionModeCall 切换会话模式。
+message SetSessionModeCall {
+  string session_id = 1; // 会话 ID。
+  string mode = 2; // 目标模式。
+  bool remember = 3; // 是否记录为项目上次模式选择。
+}
+
+// SetSessionModeResult 切换模式结果。
+message SetSessionModeResult {
+  SwitchEffectiveAt effective_at = 2; // 实际生效时机。
+  SwitchStrategy strategy = 3; // 实际采用的切换策略。
+  string turn_id = 4; // current_turn 时对应的 turn；restart 时为新 turn。
+}
+
+// SetSessionTitleCall 修改会话名称。
+message SetSessionTitleCall {
+  string session_id = 1; // 会话 ID。
+  string title = 2; // 目标名称。
+}
+
+// SetSessionTitleResult 修改名称结果。
+message SetSessionTitleResult {
+  Session session = 1; // 更新后的会话快照。
+}
+
+// DeleteSessionCall 永久删除会话。
+message DeleteSessionCall {
+  string session_id = 1; // 要删除的会话 ID。
+}
+
+// DeleteSessionResult 删除会话结果。
+message DeleteSessionResult {
+  string session_id = 1; // 被删除的会话 ID。
+  repeated string warnings = 2; // 非致命警告，例如目录删除失败。
+}
+
+// SetSessionAgentCall 切换会话 Agent。
+message SetSessionAgentCall {
+  string session_id = 1; // 会话 ID。
+  string agent_id = 2; // 目标 Agent。
+  daemon.ModelRef model = 3; // 目标 Agent 的期望模型；为空时校验当前 desired 模型。
+  optional daemon.EffortLevel effort = 4; // 与模型一起生效的思考强度；未提供时沿用当前 effort。
+  bool remember = 5; // 是否记录为项目上次 Agent 选择。
+}
+
+// SetSessionAgentResult 切换会话 Agent 结果。
+message SetSessionAgentResult {
+  Session session = 1; // 会话快照。
+}
+
+// ---- 会话目录变更 ----
+
+// SessionDeletion 会话删除墓碑。
+message SessionDeletion {
+  string session_id = 1; // 会话 ID。
+  int64 deleted_at = 2; // 删除时间（Unix 毫秒）。
+}
+
+// SessionChange 会话目录变更项：快照或删除墓碑。
+message SessionChange {
+  int64 changed_at = 1; // 变更时间（Unix 毫秒）。
+  oneof change {
+    Session session = 2; // 会话快照。
+    SessionDeletion deleted = 3; // 删除墓碑。
+  }
+}
+
+// ListSessionChangesCall 分页读取会话目录变更。
+message ListSessionChangesCall {
+  optional int64 after_updated_at = 1; // 只返回 changed_at 大于该值的项。
+  optional string after_session_id = 2; // 相同时间戳的会话 ID 兜底游标。
+  optional int32 limit = 3; // 每页数量；缺省使用 Daemon 默认值。
+}
+
+// ListSessionChangesResult 会话目录变更分页结果。
+message ListSessionChangesResult {
+  repeated SessionChange changes = 1; // 按 (changed_at, session_id) 升序。
+  bool has_more = 2; // 是否还有下一页。
+  optional int64 next_updated_at = 3; // 下一页游标时间。
+  optional string next_session_id = 4; // 下一页游标会话 ID。
+  string store_epoch = 5; // Daemon 数据库实例标识；变化表示本地缓存失效。
+}
+
+// CreateFileSessionCall 由电脑分配独立工作目录，不接受客户端路径。
+message CreateFileSessionCall {
+  string client_request_id = 1; // 单次任务的稳定标识，重试时不变。
+  optional string agent_id = 2; // 省略时使用电脑默认 Agent。
+}
+
+// CreateFileSessionResult 返回可上传附件的会话。
+message CreateFileSessionResult {
+  Session session = 1;
+}

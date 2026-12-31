@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+import "relay/session.proto";
+
+// ImportAgent 一个已安装 Agent CLI 的导入能力。
+message ImportAgent {
+  string id = 1; // Agent ID。
+  string name = 2; // 显示名称。
+  string version = 3; // 已安装版本。
+  bool importable = 4; // 是否支持导入。
+  string unavailable_reason = 5; // 不可导入原因码。
+}
+
+message ListImportAgentsCall {}
+
+message ListImportAgentsResult {
+  repeated ImportAgent agents = 1; // 已安装 Agent 列表。
+}
+
+// ImportProject 一个原生项目。
+message ImportProject {
+  string key = 1; // 稳定项目 key。
+  string name = 2; // 项目名称。
+  string path = 3; // 项目路径。
+  int32 session_count = 4; // 会话数量。
+  int64 updated_at = 5; // 最近活动时间（Unix 毫秒）。
+  string registered_project_id = 6; // 已登记的 AgentGo 项目 ID。
+  bool available = 7; // 路径是否可用。
+}
+
+message ListImportProjectsCall {
+  string agent_id = 1; // 目标 Agent。
+  optional string cursor = 2; // 上一页游标。
+  optional int32 limit = 3; // 每页数量。
+  optional string registered_project_id = 4; // 只返回登记到该 AgentGo 项目的原生项目。
+}
+
+message ListImportProjectsResult {
+  repeated ImportProject projects = 1; // 当前页项目。
+  optional string next_cursor = 2; // 下一页游标。
+  bool has_more = 3; // 是否还有下一页。
+}
+
+// ImportSession 一条原生会话摘要。
+message ImportSession {
+  string id = 1; // 原生会话 ID。
+  string title = 2; // 标题。
+  string preview = 3; // 预览文本。
+  int64 created_at = 4; // 创建时间（Unix 毫秒）。
+  int64 updated_at = 5; // 更新时间（Unix 毫秒）。
+  int64 last_user_message_at = 6; // 最后用户消息时间（Unix 毫秒）。
+  bool imported = 7; // 是否已导入。
+  string imported_session_id = 8; // 已导入的 AgentGo 会话 ID。
+}
+
+message ListImportSessionsCall {
+  string agent_id = 1; // 目标 Agent。
+  string project_key = 2; // 目标项目 key。
+  optional string cursor = 3; // 上一页游标。
+  optional int32 limit = 4; // 每页数量。
+}
+
+message ListImportSessionsResult {
+  repeated ImportSession sessions = 1; // 当前页会话。
+  optional string next_cursor = 2; // 下一页游标。
+  bool has_more = 3; // 是否还有下一页。
+}
+
+message ImportSessionCall {
+  string agent_id = 1; // 目标 Agent。
+  string project_key = 2; // 所属项目 key。
+  string native_session_id = 3; // 原生会话 ID。
+}
+
+message ImportSessionResult {
+  Session session = 1; // 导入后的会话快照。
+  bool created = 2; // false 表示返回既有导入会话。
+  string project_id = 3; // 绑定的 AgentGo 项目 ID。
+}

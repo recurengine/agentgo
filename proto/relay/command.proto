@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// 命令目录
+// ============================================================================
+
+// CommandState 命令目录状态；手机中继使用。
+enum CommandState {
+  COMMAND_STATE_UNSPECIFIED = 0;
+  COMMAND_STATE_READY = 1; // 可用。
+  COMMAND_STATE_UNSUPPORTED = 2; // 当前 Agent 不支持。
+  COMMAND_STATE_UNAVAILABLE = 3; // 暂时不可用。
+  COMMAND_STATE_ERROR = 4; // 探测失败。
+}
+
+// AgentCommand 一个斜杠命令；手机中继使用。
+message AgentCommand {
+  string name = 1; // 命令名（不含前导 /）。
+  string description = 2; // 描述。
+  optional string argument_hint = 3; // 参数提示。
+  repeated string aliases = 4; // 别名。
+  optional bool builtin = 5; // 是否 CLI 自带。
+  optional string source = 6; // 诊断来源。
+}
+
+// ListCommandsCall 读取命令目录。
+message ListCommandsCall {
+  string session_id = 1; // 会话 ID。
+  optional bool refresh = 2; // 是否强制刷新。
+}
+
+// ListCommandsResult 命令目录结果。
+message ListCommandsResult {
+  repeated AgentCommand commands = 1; // 命令列表。
+  CommandState state = 2; // 目录状态。
+  optional string code = 3; // 稳定机器码。
+  optional string detail = 4; // 可读说明。
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@agentgo/provider-codex",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./native-import": "./src/native-import.ts"
+  },
+  "dependencies": {
+    "@agentgo/core": "workspace:*",
+    "@agentgo/provider": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

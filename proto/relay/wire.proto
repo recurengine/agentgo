@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// 密封封装与路由
+// ============================================================================
+
+// PayloadEncoding 是密封数据帧中明文的编码方式，并参与 AES-GCM AAD。
+enum PayloadEncoding {
+  PAYLOAD_ENCODING_UNSPECIFIED = 0; // NOTICE 帧不使用。
+  PAYLOAD_ENCODING_RAW = 1; // 原始 protobuf 字节。
+  PAYLOAD_ENCODING_ZSTD = 2; // zstd 压缩后的 protobuf 字节。
+}
+
+// Frame 是 /relay 的二进制封装：
+// route 为明文路由头；nonce/ciphertext 承载帧载荷：数据帧为端到端 AES-GCM
+// 密文，NOTICE 帧为服务端生成的明文 ServerPush（nonce 为空）。
+// 服务端只解析 route 并按连接/角色转发，原样保留 encoding、nonce 与密文，
+// 不解析业务密文。
+message Frame {
+  Route route = 1; // 明文路由头。
+  PayloadEncoding encoding = 2; // 数据帧的明文编码；NOTICE 帧不使用。
+  bytes nonce = 3; // 12 字节随机 nonce；NOTICE 帧为空。
+  bytes ciphertext = 4; // 含 GCM tag 的密文；NOTICE 帧为序列化的 ServerPush。
+}
+
+// FrameKind 帧方向/类型。
+enum FrameKind {
+  FRAME_KIND_UNSPECIFIED = 0;
+  FRAME_KIND_REQUEST = 1; // 手机 → 电脑。
+  FRAME_KIND_RESPONSE = 2; // 电脑 → 请求发起的连接。
+  FRAME_KIND_PUSH = 3; // 电脑 → 订阅连接或按角色广播。
+  FRAME_KIND_NOTICE = 4; // 服务端 → 手机 presence 通知；载荷在 ciphertext。
+}
+
+// TargetRole PUSH 广播的目标角色。
+enum TargetRole {
+  TARGET_ROLE_UNSPECIFIED = 0;
+  TARGET_ROLE_COMPUTER = 1; // 广播给电脑连接。
+  TARGET_ROLE_MOBILE = 2; // 广播给手机连接。
+}
+
+// Route 明文路由头；source_conn_id 由服务端回填，客户端提供的值会被覆盖。
+message Route {
+  FrameKind kind = 1; // 帧类型。
+  string source_conn_id = 2; // 服务端回填的来源连接 ID。
+  TargetRole target_role = 3; // PUSH 广播目标角色；定向投递时忽略。
+  string target_conn_id = 4; // RESPONSE/PUSH 定向投递目标连接。
+}

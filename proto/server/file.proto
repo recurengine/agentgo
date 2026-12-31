@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package server;
+
+option go_package = "server/pkg/gen/server;server";
+
+// FileService 是 Daemon 与移动端之间的加密文件对象服务。
+// COS 后端使用预签名 URL 直连传输；local 后端经服务端分块中转。
+// 服务端只保存客户端加密后的信封字节，不持有明文或解密密钥。
+service FileService {
+  // 开始一次上传：COS 返回预签名 PUT URL；local 返回 staging upload_id。
+  rpc BeginFileUpload(BeginFileUploadRequest) returns (BeginFileUploadReply);
+  // local 后端按 offset 追加密文分块。
+  rpc AppendFileUpload(AppendFileUploadRequest) returns (AppendFileUploadReply);
+  // 提交上传：COS 校验已直传对象；local 校验暂存后写入存储。
+  rpc CommitFileUpload(CommitFileUploadRequest) returns (CommitFileUploadReply);
+  // local 后端中止上传并清理 staging；COS 无暂存，不需要调用。
+  rpc AbortFileUpload(AbortFileUploadRequest) returns (AbortFileUploadReply);
+  // 查询对象是否存在及密文大小，供 Daemon 跳过重复上传。
+  rpc StatFile(StatFileRequest) returns (StatFileReply);
+  // 已配对移动设备获取下载模式：COS 返回预签名 GET URL，local 返回 proxied。
+  rpc GetFileDownloadURL(GetFileDownloadURLRequest) returns (GetFileDownloadURLReply);
+  // local 后端已配对移动设备按范围读取密文。
+  rpc ReadFileChunk(ReadFileChunkRequest) returns (ReadFileChunkReply);
+}
+
+message BeginFileUploadRequest {
+  uint64 computer_id = 1; // 上传电脑 ID，必须属于当前用户。
+  string key_id = 2; // 配对密钥的不可逆命名空间标识。
+  string sha256 = 3; // 明文内容 SHA-256（十六进制）。
+  int64 plaintext_size = 4; // 明文字节数，用于上限校验。
+}
+
+message BeginFileUploadReply {
+  oneof mode {
+    StagedUpload staged = 1; // local：服务端分块上传。
+    DirectUpload direct = 2; // COS：预签名直传。
+  }
+}
+
+message StagedUpload {
+  string upload_id = 1; // staging 会话 ID。
+}
+
+message DirectUpload {
+  string upload_url = 1; // 预签名 PUT URL；必须同时发送 forbid-overwrite 与 Content-Length。
+  int64 expires_at = 2; // URL 过期时间（Unix 毫秒）。
+  int64 ciphertext_size = 3; // 规范化的期望密文总大小。
+}
+
+message AppendFileUploadRequest {
+  string upload_id = 1; // BeginFileUpload 返回的 upload ID。
+  int64 offset = 2; // 本块在密文中的起始偏移。
+  bytes data = 3; // 本块密文字节。
+}
+
+message AppendFileUploadReply {
+  int64 accepted = 1; // 已接收的密文字节总数。
+}
+
+message CommitFileUploadRequest {
+  oneof source {
+    string upload_id = 1; // local：BeginFileUpload 返回的 staging ID。
+    DirectUploadCommit direct = 2; // COS：提交已直传对象。
+  }
+}
+
+message DirectUploadCommit {
+  uint64 computer_id = 1; // 上传电脑 ID，必须属于当前用户。
+  string key_id = 2; // 配对密钥命名空间标识。
+  string sha256 = 3; // 明文内容 SHA-256。
+  int64 plaintext_size = 4; // 明文字节数。
+}
+
+message CommitFileUploadReply {
+  string file_id = 1; // 对象 ID，等于请求中的明文 SHA-256。
+  int64 ciphertext_size = 2; // 已存储的密文字节数。
+}
+
+message AbortFileUploadRequest {
+  string upload_id = 1; // 要中止的 staging upload ID。
+}
+
+message AbortFileUploadReply {}
+
+message StatFileRequest {
+  uint64 computer_id = 1; // 对象所属电脑 ID。
+  string key_id = 2; // 配对密钥命名空间标识。
+  string sha256 = 3; // 明文内容 SHA-256。
+}
+
+message StatFileReply {
+  bool exists = 1; // 对象是否存在且未过期。
+  int64 ciphertext_size = 2; // 密文字节数；不存在时为 0。
+}
+
+message GetFileDownloadURLRequest {
+  uint64 computer_id = 1; // 对象所属电脑 ID。
+  string device_id = 2; // 移动设备 ID，必须已配对。
+  string key_id = 3; // 配对密钥命名空间标识。
+  string sha256 = 4; // 明文内容 SHA-256。
+}
+
+message GetFileDownloadURLReply {
+  oneof mode {
+    ProxiedDownload proxied = 1; // local：继续使用 ReadFileChunk。
+    DirectDownload direct = 2; // COS：直接 GET 下载。
+  }
+}
+
+message ProxiedDownload {
+  int64 ciphertext_size = 1; // 对象密文总字节数。
+}
+
+message DirectDownload {
+  string download_url = 1; // 预签名 GET URL；客户端可追加单个 Range 头。
+  int64 expires_at = 2; // URL 过期时间（Unix 毫秒）。
+  int64 ciphertext_size = 3; // 对象密文总字节数。
+}
+
+message ReadFileChunkRequest {
+  uint64 computer_id = 1; // 对象所属电脑 ID。
+  string device_id = 2; // 移动设备 ID，必须已配对。
+  string key_id = 3; // 配对密钥命名空间标识。
+  string sha256 = 4; // 明文内容 SHA-256。
+  int64 offset = 5; // 密文起始偏移。
+  int64 length = 6; // 请求的密文字节数。
+}
+
+message ReadFileChunkReply {
+  bytes data = 1; // 本块密文字节。
+  bool eof = 2; // 是否已到达对象末尾。
+  int64 total_size = 3; // 对象密文总字节大小。
+}

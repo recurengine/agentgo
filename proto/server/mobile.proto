@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package server;
+
+option go_package = "server/pkg/gen/server;server";
+
+import "server/auth.proto";
+
+service MobileService {
+  // 注册或更新桌面计算机（需桌面登录），供手机配对与中继使用。
+  rpc RegisterComputer(RegisterComputerRequest) returns (RegisterComputerReply);
+  // 为计算机生成并替换唯一登录凭证，供移动端扫码或粘贴登录和添加电脑。
+  rpc CreateLoginCredential(CreateLoginCredentialRequest) returns (CreateLoginCredentialReply);
+
+  // 移动设备使用一次性登录凭证：匿名时登录并绑定；已登录时仅添加电脑。
+  rpc RedeemLoginCredential(RedeemLoginCredentialRequest) returns (RedeemLoginCredentialReply);
+  // 列出用户下的计算机。
+  rpc ListComputers(ListComputersRequest) returns (ListComputersReply);
+  // 列出计算机已配对的设备。
+  rpc ListPairedDevices(ListPairedDevicesRequest) returns (ListPairedDevicesReply);
+  // 撤销计算机与设备的配对。
+  rpc RevokePairing(RevokePairingRequest) returns (RevokePairingReply);
+  // 删除计算机当前的登录凭证。
+  rpc RevokeLoginCredential(RevokeLoginCredentialRequest) returns (RevokeLoginCredentialReply);
+}
+
+// MobileComputer 已注册的桌面计算机。
+message MobileComputer {
+  uint64 computer_id = 1; // 电脑 ID。
+  uint64 owner_user_id = 2; // 所有者用户 ID。
+  string name = 3; // 计算机显示名称。
+  bool online = 4; // 是否在线。
+  int64 last_seen = 5; // 最近在线时间（Unix 毫秒）。
+}
+
+// PairedDevice 已配对的移动设备。
+message PairedDevice {
+  uint64 id = 1; // 配对 ID。
+  uint64 computer_id = 2; // 所属电脑 ID。
+  string device_id = 3; // 移动设备 ID。
+  string device_name = 4; // 设备显示名称。
+  int64 paired_at = 5; // 配对时间（Unix 毫秒）。
+}
+
+message CreateLoginCredentialRequest {
+  uint64 computer_id = 1; // 目标电脑 ID。
+  bool permanent = 2; // 是否永久凭证；默认 false（一次性）。
+}
+
+message CreateLoginCredentialReply {
+  string credential = 1; // 凭证明文，仅创建时返回。
+  int64 expires_at = 2; // 凭证过期时间（Unix 毫秒）；永久凭证为 0。
+}
+
+message RedeemLoginCredentialRequest {
+  string credential = 1; // 一次性登录凭证。
+  string device_id = 2; // 移动设备 ID。
+  string device_name = 3; // 设备显示名称。
+}
+
+message RedeemLoginCredentialReply {
+  User user = 1; // 凭证所属用户。
+  SessionTokens tokens = 2; // 会话令牌（access + refresh）；已登录添加电脑时为空。
+  MobileComputer computer = 3; // 凭证绑定的计算机。
+  uint64 pairing_id = 4; // 新建立或更新的配对 ID。
+}
+
+message RegisterComputerRequest {
+  string device_id = 1; // 电脑安装级设备标识（客户端生成）。
+  string name = 2; // 计算机显示名称。
+}
+
+message RegisterComputerReply {
+  uint64 computer_id = 1; // 电脑 ID。
+}
+
+message ListComputersRequest {}
+
+message ListComputersReply {
+  repeated MobileComputer computers = 1; // 当前用户下的计算机列表。
+}
+
+message ListPairedDevicesRequest {
+  uint64 computer_id = 1; // 目标电脑 ID。
+}
+
+message ListPairedDevicesReply {
+  repeated PairedDevice devices = 1; // 该计算机已配对的设备列表。
+  bool has_permanent_credential = 2; // 该计算机当前唯一凭证是否为永久凭证。
+}
+
+message RevokeLoginCredentialRequest {
+  uint64 computer_id = 1; // 目标电脑 ID。
+}
+
+message RevokeLoginCredentialReply {}
+
+message RevokePairingRequest {
+  uint64 computer_id = 1; // 目标电脑 ID。
+  string device_id = 2; // 要撤销配对的设备 ID。
+}
+
+message RevokePairingReply {}

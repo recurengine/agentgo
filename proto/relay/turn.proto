@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// Turn 与权限
+// ============================================================================
+
+// TurnStatus turn 状态。
+enum TurnStatus {
+  TURN_STATUS_UNSPECIFIED = 0;
+  TURN_STATUS_RUNNING = 1; // 运行中。
+  TURN_STATUS_COMPLETED = 2; // 完成。
+  TURN_STATUS_FAILED = 3; // 失败。
+  TURN_STATUS_CANCELED = 4; // 取消。
+}
+
+// Turn start_turn 返回的 turn 摘要。
+message Turn {
+  string id = 1; // turn ID。
+  TurnStatus status = 2; // turn 状态。
+}
+
+// StartTurnCall 启动 turn。
+message StartTurnCall {
+  string session_id = 1; // 会话 ID。
+  string client_turn_id = 2; // 客户端幂等 ID。
+  string input = 3; // 用户输入。
+  repeated string attachment_ids = 4; // 附件 ID。
+}
+
+// StartTurnResult 启动 turn 结果。
+message StartTurnResult {
+  Turn turn = 1; // turn 摘要。
+}
+
+// SteerTurnCall 向正在执行的 turn 追加用户消息。
+message SteerTurnCall {
+  string session_id = 1; // 会话 ID。
+  string client_message_id = 2; // 客户端幂等 ID。
+  string input = 3; // 追加的用户输入。
+}
+
+// SteerTurnResult 追加消息结果。
+message SteerTurnResult {
+  string turn_id = 1; // 被注入的 turn ID。
+  string message_id = 2; // durable 用户行 ID。
+}
+
+// InterruptTurnCall 中断 turn。
+message InterruptTurnCall {
+  string session_id = 1; // 会话 ID。
+}
+
+// RespondPermissionCall 响应权限请求。
+// 触发帧：Event；type：permission.requested（展示权限卡片，用户确认后发送）。
+message RespondPermissionCall {
+  string session_id = 1; // 会话 ID。
+  string permission_id = 2; // 权限请求 ID。
+  bool allow = 3; // 是否允许。
+}
+
+// RespondPlanApprovalCall 响应计划审批。
+// 触发帧：Event；type：plan.approval.requested（展示计划卡片，用户选择后发送）。
+message RespondPlanApprovalCall {
+  string session_id = 1; // 会话 ID。
+  string approval_id = 2; // 计划审批 ID。
+  string option_id = 3; // 适配器声明的选项 ID。
+  string feedback = 4; // feedback 选项的反馈文本。
+}
+
+// RespondPlanApprovalResult 计划审批响应结果。
+message RespondPlanApprovalResult {
+  bool accepted = 1; // 是否接受。
+  string turn_id = 2; // 实现轮 ID；未启动时为空。
+  string error = 3; // 失败原因。
+}

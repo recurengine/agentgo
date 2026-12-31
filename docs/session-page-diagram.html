@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>AgentGo 移动端会话页 · 区域与功能示意图</title>
+<style>
+  :root {
+    --bg: #090b0f;
+    --panel: #111622;
+    --panel-2: #151c29;
+    --line: #232c3c;
+    --line-soft: #1a2231;
+    --text: #e8edf7;
+    --text-2: #a9b6cb;
+    --muted: #6f7d96;
+    --accent: #5b8cff;
+    --accent-2: #8ab4ff;
+    --cyan: #56d4e8;
+    --ok: #42d392;
+    --warn: #f5b84a;
+    --danger: #ff6f6f;
+    --pin: #ffd166;
+    --mono: "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    --phone-w: 392px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--sans);
+    background:
+      radial-gradient(1100px 620px at 88% -12%, rgba(91, 140, 255, 0.16), transparent 62%),
+      radial-gradient(900px 560px at -12% 18%, rgba(86, 212, 232, 0.08), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  .page { max-width: 1320px; margin: 0 auto; padding: 42px 28px 96px; }
+
+  /* ---------- 页头 ---------- */
+  .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 22px; margin-bottom: 34px; }
+  .eyebrow { font: 700 11px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 12px; }
+  h1 { margin: 0; font-size: clamp(26px, 3.2vw, 36px); line-height: 1.22; letter-spacing: -0.02em; font-weight: 750; }
+  .lead { margin: 12px 0 0; max-width: 760px; color: var(--text-2); font-size: 14.5px; line-height: 1.75; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .meta-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-2); border: 1px solid var(--line); background: rgba(17, 22, 34, 0.72); border-radius: 999px; padding: 6px 11px; }
+  .meta-chip b { color: var(--pin); font-weight: 650; }
+  .head-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .jump { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); padding: 9px 14px; border-radius: 10px; font-size: 12.5px; transition: border-color 0.16s ease, transform 0.16s ease; }
+  .jump:hover { border-color: rgba(255, 209, 102, 0.5); transform: translateY(-1px); }
+  .jump span { color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+
+  /* ---------- 主布局 ---------- */
+  .workspace { display: grid; grid-template-columns: 432px minmax(0, 1fr); gap: 46px; align-items: start; }
+  .stage-inner { display: flex; flex-direction: column; gap: 12px; }
+  @media (min-width: 1140px) and (min-height: 900px) {
+    .stage { position: sticky; top: 20px; align-self: start; }
+  }
+  @media (max-width: 1080px) {
+    .workspace { grid-template-columns: 1fr; gap: 34px; }
+    .stage-inner { align-items: center; }
+    .stage-head { max-width: var(--phone-w); width: 100%; }
+  }
+  .stage-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; max-width: calc(var(--phone-w) + 20px); margin: 0 auto; }
+  .stage-label { font: 650 11px/1.4 var(--mono); letter-spacing: 0.08em; color: var(--text-2); text-transform: uppercase; }
+  .stage-hint { font-size: 11.5px; color: var(--muted); text-align: right; }
+
+  /* ---------- 标注针 ---------- */
+  .pin {
+    appearance: none; border: 0; padding: 0; margin: 0;
+    position: absolute; z-index: 40;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--pin); color: #241a00;
+    font: 700 10px/20px var(--sans); letter-spacing: 0.02em; text-align: center;
+    cursor: pointer; user-select: none;
+    box-shadow: 0 0 0 2px #0a0d12, 0 3px 8px rgba(0, 0, 0, 0.55);
+    transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .pin:hover, .pin.hl {
+    background: #fff3c9; transform: scale(1.17);
+    box-shadow: 0 0 0 2px #0a0d12, 0 0 0 5px rgba(255, 209, 102, 0.26), 0 6px 14px rgba(0, 0, 0, 0.6);
+  }
+  .pin:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .pin-tr { top: -9px; right: -7px; }
+  .pin-tl { top: -9px; left: -7px; }
+  .pin-bl { bottom: -9px; left: -7px; }
+  .pin-br { bottom: -9px; right: -7px; }
+
+  .zone {
+    position: relative;
+    outline: 1.5px solid transparent;
+    outline-offset: 2px;
+    border-radius: 8px;
+    transition: outline-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .zone.hl {
+    outline-color: var(--pin);
+    box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.14);
+    background-color: rgba(255, 209, 102, 0.055);
+  }
+  .zone-container.hl { outline-style: dashed; }
+
+  /* ---------- 手机框 ---------- */
+  .phone {
+    width: var(--phone-w);
+    margin: 0 auto;
+    padding: 10px;
+    border-radius: 52px;
+    background: linear-gradient(155deg, #232c3d 0%, #0e121a 42%, #161d2a 100%);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.62), 0 0 0 1px #2c3648, inset 0 0 0 1px rgba(255, 255, 255, 0.045);
+  }
+  .phone-screen {
+    height: 700px;
+    border-radius: 42px;
+    background: #0c1016;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    font-size: 12px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.035);
+  }
+  .statusbar { height: 28px; flex: none; display: flex; align-items: center; justify-content: flex-end; padding: 0 22px; color: #b9c4d8; gap: 6px; }
+  .status-icons { display: inline-flex; align-items: center; gap: 5px; }
+  .status-notch { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 84px; height: 18px; border-radius: 999px; background: #06080b; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04); }
+
+  /* AppBar */
+  .appbar { flex: none; height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; background: #0f141c; border-bottom: 1px solid #1a2231; position: relative; }
+  .app-back { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--text-2); flex: none; }
+  .app-title-block { flex: 1; min-width: 0; padding: 4px 2px; }
+  .app-title { font-size: 14px; font-weight: 650; letter-spacing: 0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+  .app-sub { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); line-height: 1.5; margin-top: 1px; }
+  .sync-spinner { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #2a3548; border-top-color: var(--accent-2); display: inline-block; animation: spin 1.1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .app-actions { display: flex; align-items: center; gap: 7px; flex: none; }
+  .ring { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .view-btn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px 0 11px; border-radius: 999px; border: 1px solid #293246; background: #141a25; color: #d5deee; font-size: 11.5px; font-weight: 600; }
+  .pin-app { top: -11px; }
+  .app-back .pin { left: 4px; top: -9px; }
+  .app-title-block .pin { left: -4px; top: -13px; }
+  .ring .pin { right: -6px; top: -13px; }
+  .view-btn .pin { right: -3px; top: -13px; }
+
+  /* 聊天区 */
+  .chat { flex: 1; min-height: 0; position: relative; padding: 13px 14px 8px 12px; display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+  .chat .pin-chat { top: 5px; left: 3px; }
+  .scroll-thumb { position: absolute; right: 2px; top: 58px; width: 3px; height: 86px; border-radius: 999px; background: rgba(169, 182, 203, 0.16); }
+  .msg-row { position: relative; display: flex; align-items: flex-start; gap: 8px; }
+  .msg-row.user { justify-content: flex-end; padding-right: 2px; }
+  .bubble { max-width: 86%; background: #2c5ecb; color: #ffffff; padding: 7px 11px; border-radius: 15px 15px 5px 15px; font-size: 12px; line-height: 1.55; box-shadow: 0 2px 10px rgba(27, 60, 133, 0.35); }
+  .marker-dot { width: 14px; height: 20px; display: flex; align-items: center; justify-content: flex-start; flex: none; }
+  .marker-dot::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #8996ab; }
+  .assistant-body { flex: 1; min-width: 0; font-size: 12px; line-height: 1.58; color: #dfe7f3; }
+  .assistant-body p { margin: 0 0 5px; }
+  code { font-family: var(--mono); font-size: 0.92em; background: #1a2230; color: #cbd8ee; border-radius: 4px; padding: 1px 4px; }
+  strong { color: #ffffff; font-weight: 700; }
+  .md-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #273143; border-radius: 8px; overflow: hidden; margin-top: 6px; font-size: 10.5px; line-height: 1.45; }
+  .md-table th { text-align: left; font-weight: 600; color: #97a6be; background: #141b26; padding: 4px 7px; border-bottom: 1px solid #273143; }
+  .md-table td { padding: 4px 7px; vertical-align: top; color: #c5d0e2; border-top: 1px solid #202a3a; background: #0f141d; }
+  .md-table tr:first-child td { border-top: 0; }
+  .md-table td:nth-child(2), .md-table th:nth-child(2) { width: 34px; text-align: right; white-space: nowrap; }
+
+  /* 过程组 */
+  .proc { position: relative; }
+  .proc-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .proc-leading { width: 14px; flex: none; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--accent-2); }
+  .proc-title { font-size: 11.5px; line-height: 1.45; color: #b7c4da; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proc-caret { margin-left: auto; color: #73829b; font-size: 10px; flex: none; padding-left: 6px; }
+  .proc-preview { display: flex; gap: 4px; padding-left: 22px; margin-top: 2px; min-width: 0; font-family: var(--mono); font-size: 10.5px; line-height: 16px; color: #77869f; }
+  .proc-preview .prefix { flex: none; color: #66758d; }
+  .proc-preview .preview-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proc-running .proc-preview .prefix { color: #8a98b0; }
+  .proc .pin-tr { top: -8px; right: -7px; }
+  .proc-running .proc-leading { color: var(--cyan); animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  /* 回合统计 */
+  .turn-summary { position: relative; padding: 1px 0; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; color: #71809a; }
+  .turn-summary .ts-star { width: 14px; flex: none; text-align: center; color: #8c9bb4; }
+  .turn-summary .pin-tr { top: -7px; right: -7px; }
+
+  /* 待办清单（折叠） */
+  .todo-row { position: relative; display: flex; align-items: center; gap: 8px; font-size: 11.5px; line-height: 18px; color: #b7c4da; }
+  .todo-marker { width: 14px; flex: none; display: flex; align-items: center; justify-content: flex-start; }
+  .todo-marker::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #8996ab; }
+  .todo-title { font-weight: 550; white-space: nowrap; }
+  .todo-stats { margin-left: auto; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; color: #71809a; white-space: nowrap; }
+  .todo-caret { color: #73829b; font-size: 11px; line-height: 1; }
+
+  /* 底部：运行状态 + 输入区 */
+  .bottom-dock { flex: none; background: #0b0f15; padding-bottom: 14px; }
+  .running-line { position: relative; display: flex; align-items: center; gap: 8px; padding: 5px 16px 4px 18px; min-width: 0; font-family: var(--mono); font-size: 11px; line-height: 17px; color: #8b9ab3; }
+  .running-line .rl-star { width: 14px; flex: none; text-align: center; color: var(--accent-2); animation: pulse 1.5s ease-in-out infinite; }
+  .running-line .rl-text { color: #b9c6db; font-weight: 550; }
+  .running-line .rl-meta { color: #6d7c95; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .running-line .pin { right: 4px; top: 0; }
+  .composer-wrap { position: relative; padding: 3px 12px 0; }
+  .composer-card { position: relative; background: #121925; border: 1px solid #2a3549; border-radius: 18px; padding: 10px 11px 8px; display: flex; flex-direction: column; gap: 7px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); }
+  .composer-card > .pin-tl { top: -9px; left: -9px; }
+  .input-row { display: flex; align-items: center; gap: 8px; padding-left: 2px; min-height: 30px; }
+  .input-placeholder { flex: 1; min-width: 0; color: #61708a; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .attach { position: relative; width: 27px; height: 27px; border-radius: 50%; border: 1px solid #2b3649; background: #0f1520; display: flex; align-items: center; justify-content: center; color: #9dabc2; flex: none; }
+  .send-btn { position: relative; width: 29px; height: 29px; border-radius: 50%; background: #4b7ef2; display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 3px 10px rgba(75, 126, 242, 0.35); }
+  .stop-square { width: 9px; height: 9px; border-radius: 2px; background: #ffffff; }
+  .pills { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .pill { display: inline-flex; align-items: center; gap: 3px; height: 23px; padding: 0 8px; border-radius: 999px; border: 1px solid #253044; background: #0e141e; color: #aebbd1; font-size: 10px; white-space: nowrap; flex: none; }
+  .pill.grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; justify-content: flex-start; }
+  .pill.grow span.txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .pill svg { flex: none; color: #6f7e97; }
+  .agent-dot { width: 8px; height: 8px; border-radius: 2.5px; background: linear-gradient(135deg, #ffb86b, #ff7e67); flex: none; }
+  .pills .pin-bl { bottom: -9px; left: -18px; }
+  .home-indicator { width: 118px; height: 4px; border-radius: 999px; background: #2a3242; margin: 9px auto 0; }
+
+  /* ---------- 右侧图例 ---------- */
+  .legend { min-width: 0; }
+  .legend-group { margin-bottom: 26px; }
+  .legend-group-title { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 700 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .legend-group-title::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, var(--line), transparent); }
+  .legend-item { appearance: none; width: 100%; display: flex; align-items: flex-start; gap: 12px; text-align: left; font-family: inherit; color: inherit; background: linear-gradient(180deg, #111725, #0e131d); border: 1px solid var(--line-soft); border-radius: 13px; padding: 11px 13px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease; }
+  .legend-item:hover, .legend-item.hl { border-color: rgba(255, 209, 102, 0.55); background: linear-gradient(180deg, #171f2f, #111825); transform: translateX(2px); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26); }
+  .legend-item:focus-visible { outline: 2px solid var(--pin); outline-offset: 1px; }
+  .legend-item .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--pin); color: #241a00; font: 700 10.5px/24px var(--sans); text-align: center; margin-top: 1px; box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.12); }
+  .legend-item.hl .num { background: #fff3c9; box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.24); }
+  .legend-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .legend-title { font-size: 13.5px; font-weight: 650; color: var(--text); line-height: 1.45; }
+  .legend-desc { font-size: 12.5px; color: var(--text-2); line-height: 1.65; }
+  .legend-spec { font: 500 10px/1.5 var(--mono); color: #5f6f88; margin-top: 2px; word-break: break-all; }
+
+  /* ---------- 辅助视图区 ---------- */
+  .aux-section { margin-top: 64px; padding-top: 34px; border-top: 1px solid var(--line-soft); }
+  .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+  .section-kicker { font: 700 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 10px; }
+  .section-head h2 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+  .section-head p { margin: 8px 0 0; color: var(--text-2); font-size: 13.5px; max-width: 680px; line-height: 1.7; }
+  .aux-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 880px) { .aux-grid { grid-template-columns: 1fr; } }
+  .aux-card { background: linear-gradient(180deg, #111622, #0d121b); border: 1px solid var(--line-soft); border-radius: 17px; padding: 17px 18px 16px; display: flex; flex-direction: column; min-width: 0; }
+  .aux-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+  .aux-letter { flex: none; width: 23px; height: 23px; border-radius: 7px; background: rgba(91, 140, 255, 0.16); border: 1px solid rgba(91, 140, 255, 0.35); color: var(--accent-2); font: 700 11px/21px var(--mono); text-align: center; }
+  .aux-head h3 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: 0.005em; }
+  .aux-tag { margin-left: auto; font: 500 10px/1.4 var(--mono); color: var(--muted); white-space: nowrap; }
+  .aux-notes { margin: 12px 0 0; padding-left: 17px; color: var(--text-2); font-size: 12.5px; line-height: 1.7; }
+  .aux-notes li + li { margin-top: 4px; }
+  .aux-notes code { font-size: 0.9em; }
+
+  /* 小示意图通用 */
+  .mini { background: #0a0e14; border: 1px solid #212a39; border-radius: 13px; padding: 12px; overflow: hidden; position: relative; font-size: 11px; color: #d8e1ef; }
+  .mini + .mini { margin-top: 10px; }
+  .mono { font-family: var(--mono); }
+  .mini-appbar { display: flex; align-items: center; gap: 7px; padding-bottom: 9px; border-bottom: 1px solid #1c2432; }
+  .mini-back { color: #8ea0ba; font-size: 17px; line-height: 1; }
+  .mini-apptitle { flex: 1; min-width: 0; font-weight: 650; font-size: 11.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-apptitle small { display: block; margin-top: 2px; color: var(--muted); font-weight: 400; font-size: 9.5px; }
+  .mini-ring { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #2a3a57; border-top-color: var(--accent); border-right-color: var(--accent); flex: none; }
+  .mini-viewbtn { display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 8px; border-radius: 999px; border: 1px solid #2b3649; background: #141b26; font-size: 10px; color: #cfdaeb; flex: none; }
+  .mini-viewbtn i { font-style: normal; color: var(--muted); }
+
+  .mini-dropdown { min-height: 156px; }
+  .mini-menu { position: absolute; top: 40px; right: 11px; width: 128px; background: #141b27; border: 1px solid #2c384d; border-radius: 10px; padding: 4px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5); z-index: 2; }
+  .mini-menu-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; border-radius: 7px; font-size: 10.5px; color: #c6d2e4; }
+  .mini-menu-item.is-active { background: rgba(91, 140, 255, 0.16); color: #ffffff; font-weight: 600; }
+  .mini-menu-item.is-active span { color: var(--accent-2); }
+  .mini-badge { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 999px; background: #1d293a; color: #9fb0ca; font: 600 9.5px/15px var(--mono); text-align: center; }
+
+  .mini-viewhead { display: flex; align-items: baseline; gap: 7px; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid #1c2432; }
+  .mini-viewhead strong { font-size: 12.5px; }
+  .mini-count { color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+  .mini-add { color: var(--ok); font: 600 10px/1.4 var(--mono); }
+  .mini-del { color: var(--danger); font: 600 10px/1.4 var(--mono); }
+  .mini-filelist { display: flex; flex-direction: column; }
+  .mini-filerow { display: flex; align-items: center; gap: 6px; padding: 5px 5px; border-radius: 6px; }
+  .mini-filerow + .mini-filerow { border-top: 1px solid #161e2a; border-top-left-radius: 0; border-top-right-radius: 0; }
+  .mini-fileicon { color: #63728a; font-size: 10px; flex: none; }
+  .mini-filename { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 10px; color: #b9c7dc; }
+  .mini-filetag { font: 500 9px/1.4 var(--mono); color: var(--warn); background: rgba(245, 184, 74, 0.12); border-radius: 4px; padding: 1px 4px; flex: none; }
+
+  .mini-tree { display: flex; flex-direction: column; gap: 1px; font-size: 10.5px; }
+  .tree-row { display: flex; align-items: center; gap: 5px; padding: 4px 4px; border-radius: 5px; color: #bfcce0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tree-row.indent { padding-left: 18px; }
+  .tree-row.indent2 { padding-left: 32px; color: #93a4be; }
+  .tree-chev { color: #8090aa; font-size: 10.5px; line-height: 1; width: 10px; flex: none; }
+  .tree-folder { color: #d3def0; }
+  .tree-file { font: 600 8px/1.4 var(--mono); color: var(--accent-2); background: rgba(91, 140, 255, 0.13); border-radius: 3px; padding: 0 3px; }
+  .tree-muted { color: var(--muted); font-size: 10px; }
+  .spinner-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #2b3a54; border-top-color: var(--accent-2); display: inline-block; animation: spin 1s linear infinite; }
+
+  .mini-prevbar { display: flex; align-items: center; gap: 7px; padding-bottom: 9px; margin-bottom: 9px; border-bottom: 1px solid #1c2432; }
+  .mini-prevtitle { flex: 1; min-width: 0; font: 600 10px/1.35 var(--mono); color: #d9e4f5; word-break: break-all; }
+  .mini-prevtitle small { display: block; margin-top: 3px; font: 500 9.5px/1.4 var(--sans); color: var(--muted); }
+  .mini-prevtitle small .ok { color: var(--ok); }
+  .mini-openbtn { width: 22px; height: 22px; border-radius: 7px; border: 1px solid #29354a; display: flex; align-items: center; justify-content: center; color: #93a4be; flex: none; font-size: 11px; }
+  .mini-diff { font-family: var(--mono); font-size: 9.5px; line-height: 1.7; border-radius: 7px; overflow: hidden; border: 1px solid #1f2836; }
+  .diff-line { padding: 2px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .diff-line.add { background: rgba(66, 211, 146, 0.09); color: #8fe6be; }
+  .diff-line.del { background: rgba(255, 111, 111, 0.09); color: #ffaaaa; }
+  .diff-line.ctx { color: #6e7e97; }
+
+  .mini-cmd-panel { border: 1px solid #273248; border-radius: 11px 11px 4px 4px; background: #111823; padding: 7px; margin-bottom: 0; }
+  .mini-cmd-title { font: 600 9px/1.4 var(--mono); letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; padding: 1px 5px 4px; }
+  .mini-cmd-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; font-size: 10px; color: #9fb0c9; }
+  .mini-cmd-row code { background: transparent; color: #dbe6f7; padding: 0; font-size: 10px; }
+  .mini-cmd-row.active { background: rgba(91, 140, 255, 0.15); color: #dbe6f7; }
+  .mini-composer { display: flex; align-items: center; gap: 6px; border: 1px solid #2a3549; border-radius: 5px 5px 13px 13px; background: #121925; padding: 7px 8px; margin-top: -1px; }
+  .mini-inputtext { flex: 1; min-width: 0; color: #dde7f5; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-circle { width: 21px; height: 21px; border-radius: 50%; border: 1px solid #2c384c; background: #0f1520; display: inline-flex; align-items: center; justify-content: center; color: #a5b4cb; font-size: 11px; flex: none; }
+  .mini-circle.accent { background: #4b7ef2; border-color: transparent; color: #fff; }
+
+  .mini-thumbs { display: flex; gap: 6px; margin-bottom: 7px; }
+  .mini-thumb { width: 40px; height: 31px; border-radius: 7px; border: 1px solid #2b3850; background: linear-gradient(135deg, #22304a, #1a2335); display: inline-flex; align-items: center; justify-content: center; font: 600 8px/1 var(--mono); color: #90a5c5; }
+  .mini-thumbadd { width: 40px; height: 31px; border-radius: 7px; border: 1px dashed #33425b; display: inline-flex; align-items: center; justify-content: center; color: #7c8ca6; font-size: 15px; }
+  .mini-warnhint { font-size: 9.5px; color: #e6bd73; background: rgba(245, 184, 74, 0.09); border: 1px solid rgba(245, 184, 74, 0.22); border-radius: 6px; padding: 5px 7px; margin-bottom: 7px; line-height: 1.5; }
+  .mini-captionline { margin-top: 8px; font-size: 9.5px; line-height: 1.55; color: var(--muted); }
+  .mini-captionline b { color: #b8c7dd; font-weight: 650; }
+
+  .mini-sheet { padding: 12px 11px 11px; }
+  .mini-sheet-title { text-align: center; font-size: 11px; font-weight: 650; color: #dce6f4; margin-bottom: 10px; }
+  .mini-cascade { display: grid; grid-template-columns: 1.05fr 1.15fr 0.8fr; gap: 6px; }
+  .mini-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .mini-colhead { font: 600 8.5px/1.5 var(--mono); letter-spacing: 0.08em; color: var(--muted); padding: 0 2px 2px; }
+  .mini-opt { font-size: 9.5px; line-height: 1.35; padding: 5px 6px; border-radius: 6px; color: #b7c5da; background: #101722; border: 1px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-opt.is-active { background: rgba(91, 140, 255, 0.17); border-color: rgba(91, 140, 255, 0.42); color: #eef4ff; font-weight: 600; }
+  .mini-opt.is-disabled { color: #52617a; text-decoration: line-through; }
+
+  .mini-usage { display: flex; flex-direction: column; gap: 6px; }
+  .mini-usage-top { display: flex; align-items: center; gap: 11px; padding-bottom: 8px; margin-bottom: 1px; border-bottom: 1px solid #1c2432; }
+  .mini-usage-top strong { display: block; font: 700 17px/1.2 var(--mono); color: #eaf1fc; }
+  .mini-usage-top small { color: var(--muted); font-size: 9.5px; }
+  .mini-kv { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; color: var(--muted); }
+  .mini-kv b { color: #c6d3e6; font-weight: 550; font-family: var(--mono); }
+
+  .mini-cardblock { border: 1px solid #243045; background: #101621; border-radius: 10px; padding: 9px 10px; }
+  .mini-cardblock + .mini-cardblock { margin-top: 8px; }
+  .mini-cardblock-title { font-size: 10.5px; font-weight: 650; color: #dfe8f5; margin-bottom: 6px; }
+  .mini-codebox { font-family: var(--mono); font-size: 9.5px; color: #a9b9d0; background: #0b1018; border: 1px solid #1e2838; border-radius: 6px; padding: 5px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-planmd { font-size: 9.5px; line-height: 1.6; color: #a9b9d0; background: #0b1018; border: 1px solid #1e2838; border-radius: 6px; padding: 5px 7px; }
+  .mini-planmd strong { display: block; color: #d5e0f1; font-size: 10px; margin-bottom: 2px; }
+  .mini-btnrow { display: flex; gap: 6px; margin-top: 7px; }
+  .mini-btn { font-size: 9.5px; padding: 4px 8px; border-radius: 6px; border: 1px solid #2b384e; color: #b6c5db; background: #121a26; white-space: nowrap; }
+  .mini-btn.primary { background: rgba(91, 140, 255, 0.18); border-color: rgba(91, 140, 255, 0.5); color: #e6efff; font-weight: 600; }
+
+  .mini-blockrow { display: flex; align-items: center; gap: 7px; padding: 5px 2px; font-size: 10.5px; color: #c4d1e5; min-width: 0; }
+  .mini-blockrow + .mini-blockrow { border-top: 1px solid #181f2b; }
+  .mini-marker { color: #8b9cb6; flex: none; font-size: 10px; }
+  .mini-pill { font: 600 9px/1.4 var(--mono); color: #9fb3d3; background: #162031; border-radius: 999px; padding: 1px 6px; }
+  .mini-caret { margin-left: auto; color: #7e8ea8; font-size: 11px; line-height: 1; flex: none; }
+  .mini-tag { font-size: 9px; padding: 1px 5px; border-radius: 4px; background: #1a2536; color: #a9bad3; flex: none; }
+  .mini-muted { color: var(--muted); font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .mini-scrollstage { margin-top: 9px; height: 40px; border-radius: 9px; background: linear-gradient(180deg, rgba(20, 28, 42, 0), #131b28); border: 1px solid #1c2635; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; position: relative; }
+  .mini-floatbtn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; background: #1c2738; border: 1px solid #34445e; color: #d4e0f1; font-size: 9.5px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
+
+  .notice-strip { margin-top: 20px; display: flex; gap: 14px 22px; align-items: flex-start; background: rgba(17, 22, 34, 0.75); border: 1px solid var(--line-soft); border-radius: 14px; padding: 14px 16px; font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+  .notice-strip b { color: var(--text); font-weight: 650; }
+  .notice-strip .notice-label { flex: none; width: 78px; font: 700 10px/1.8 var(--mono); letter-spacing: 0.1em; color: var(--pin); text-transform: uppercase; }
+  .notice-items { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
+  .notice-items span { white-space: normal; }
+  @media (max-width: 880px) {
+    .notice-strip { flex-wrap: wrap; }
+    .notice-items { flex-basis: 100%; grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 480px) { .page { padding: 24px 14px 64px; } }
+  @media (max-width: 430px) {
+    .page { padding-left: 8px; padding-right: 8px; }
+    .stage-head { max-width: 100%; padding: 0 8px; }
+    .phone { width: calc(100vw - 16px); max-width: var(--phone-w); padding: 8px; border-radius: 46px; }
+    .phone-screen { border-radius: 38px; }
+  }
+
+  footer { margin-top: 46px; padding-top: 20px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 11.5px; line-height: 1.8; }
+  footer code { font-size: 10.5px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ================= 页头 ================= -->
+  <header class="page-head">
+    <div>
+      <div class="eyebrow">AgentGo · Mobile · Session Page</div>
+      <h1>移动端会话页 · 区域与功能示意图</h1>
+      <p class="lead">
+        把会话页拆成 <b>AppBar</b>、<b>消息流</b>、<b>运行状态</b> 与 <b>输入区</b> 四层，外加视图切换、弹层与条件状态。
+        左侧是带编号的示意界面（示例数据为虚构）；悬停或点击编号 / 右侧说明可联动高亮，<code>Esc</code> 清除固定高亮。
+      </p>
+      <div class="meta-row">
+        <span class="meta-chip"><b>依据</b> openspec/specs/mobile-workspace/spec.md</span>
+        <span class="meta-chip"><b>实现</b> apps/mobile/src/features/sessions</span>
+        <span class="meta-chip"><b>说明</b> 示意图，非像素级还原</span>
+      </div>
+    </div>
+    <div class="head-side">
+      <a class="jump" href="#main-diagram">主视图标注 <span>01–15</span></a>
+      <a class="jump" href="#aux-views">辅助视图与条件状态 <span>A–J</span></a>
+    </div>
+  </header>
+
+  <!-- ================= 主图 + 图例 ================= -->
+  <div class="workspace" id="main-diagram">
+
+    <section class="stage">
+      <div class="stage-inner">
+        <div class="stage-head">
+          <span class="stage-label">主视图 · 会话运行中（示例状态）</span>
+          <span class="stage-hint">悬停 / 点击编号联动高亮</span>
+        </div>
+
+        <div class="phone" aria-label="移动端会话页示意图">
+          <div class="phone-screen">
+            <div class="statusbar">
+              <div class="status-notch" aria-hidden="true"></div>
+              <span class="status-icons" aria-hidden="true">
+                <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx=".6"/><rect x="4" y="5" width="2.5" height="6" rx=".6"/><rect x="8" y="2.5" width="2.5" height="8.5" rx=".6"/><rect x="12" y="0" width="2.5" height="11" rx=".6"/></svg>
+                <svg width="15" height="12" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 6.5a15 15 0 0 1 20 0"/><path d="M5.5 10.5a10 10 0 0 1 13 0"/><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/></svg>
+                <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".8" y=".8" width="20.4" height="10.4" rx="3.2" stroke="currentColor" stroke-width="1.2" opacity=".7"/><rect x="2.6" y="2.6" width="13" height="6.8" rx="1.6" fill="currentColor" opacity=".85"/><rect x="22.6" y="3.6" width="1.8" height="4.8" rx=".9" fill="currentColor" opacity=".55"/></svg>
+              </span>
+            </div>
+
+            <header class="appbar">
+              <div class="app-back zone" data-zone="r01">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                <button class="pin" data-ref="r01" type="button" aria-label="01 返回">01</button>
+              </div>
+
+              <div class="app-title-block zone" data-zone="r02">
+                <div class="app-title">统计 git-test 文件</div>
+                <div class="app-sub"><span>agentgo</span><span class="sync-spinner" aria-hidden="true"></span></div>
+                <button class="pin" data-ref="r02" type="button" aria-label="02 会话标题与项目名">02</button>
+              </div>
+
+              <div class="app-actions">
+                <div class="ring zone" data-zone="r03" aria-label="上下文用量 68%">
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" fill="none" stroke="#263143" stroke-width="2.6"/>
+                    <circle cx="12" cy="12" r="9" fill="none" stroke="#5b8cff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="38.45 18.1" transform="rotate(-90 12 12)"/>
+                  </svg>
+                  <button class="pin" data-ref="r03" type="button" aria-label="03 上下文窗口进度环">03</button>
+                </div>
+                <div class="view-btn zone" data-zone="r04">
+                  <span>会话</span>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  <button class="pin" data-ref="r04" type="button" aria-label="04 视图选择器">04</button>
+                </div>
+              </div>
+            </header>
+
+            <section class="chat zone zone-container" data-zone="r05" aria-label="聊天消息滚动区">
+              <button class="pin pin-chat" data-ref="r05" type="button" aria-label="05 聊天消息滚动区">05</button>
+              <div class="scroll-thumb" aria-hidden="true"></div>
+
+              <!-- 用户消息 1 -->
+              <div class="msg-row user zone" data-zone="r06">
+                <div class="bubble">统计一下 /Users/alex/projects/acme/demo-app 里的文件，给我一份分类统计</div>
+                <button class="pin pin-tr" data-ref="r06" type="button" aria-label="06 用户消息">06</button>
+              </div>
+
+              <!-- 过程组（折叠） -->
+              <div class="proc zone" data-zone="r07">
+                <div class="proc-head">
+                  <span class="proc-leading" aria-hidden="true"></span>
+                  <span class="proc-title">过程 · 5 项 · 命令 2 · 思考 3</span>
+                  <span class="proc-caret" aria-hidden="true">▸</span>
+                </div>
+                <button class="pin pin-tr" data-ref="r07" type="button" aria-label="07 过程组（折叠态）">07</button>
+              </div>
+
+              <!-- 待办清单（折叠） -->
+              <div class="todo-row">
+                <span class="todo-marker" aria-hidden="true"></span>
+                <span class="todo-title">待办清单</span>
+                <span class="todo-stats">3/3 完成 <span class="todo-caret" aria-hidden="true">▸</span></span>
+              </div>
+
+              <!-- 助手 Markdown -->
+              <div class="msg-row assistant zone" data-zone="r08">
+                <span class="marker-dot" aria-hidden="true"></span>
+                <div class="assistant-body">
+                  <p>重新统计结果如下（与上次一致）：</p>
+                  <p>不含 <code>.git</code> 目录：共 <strong>24 个文件</strong></p>
+                  <table class="md-table">
+                    <thead>
+                      <tr><th>位置</th><th>数量</th><th>说明</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>根目录</td><td>15</td><td>12 个已跟踪 + <code>q.txt</code>、<code>demo.mp4</code> 未跟踪 + <code>.DS_Store</code></td></tr>
+                      <tr><td><code>.agentgo/</code></td><td>3</td><td><code>.gitignore</code> 和 2 张上传图片</td></tr>
+                      <tr><td><code>.idea/</code></td><td>6</td><td>IDE 配置文件</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <button class="pin pin-tr" data-ref="r08" type="button" aria-label="08 助手 Markdown 消息">08</button>
+              </div>
+
+              <!-- 回合统计 -->
+              <div class="turn-summary zone" data-zone="r09">
+                <span class="ts-star" aria-hidden="true">✻</span>
+                <span>用时 8.4s · 12.3k tokens</span>
+                <button class="pin pin-tr" data-ref="r09" type="button" aria-label="09 回合统计行">09</button>
+              </div>
+
+              <!-- 用户消息 2 -->
+              <div class="msg-row user zone" data-zone="r06">
+                <div class="bubble">再看看 package.json 里有哪些 scripts</div>
+              </div>
+
+              <!-- 运行中的过程组 -->
+              <div class="proc proc-running zone" data-zone="r10">
+                <div class="proc-head">
+                  <span class="proc-leading" aria-hidden="true">✻</span>
+                  <span class="proc-title">正在运行命令</span>
+                  <span class="proc-caret" aria-hidden="true">▸</span>
+                </div>
+                <div class="proc-preview">
+                  <span class="prefix">└ $</span>
+                  <span class="preview-text">cat package.json</span>
+                </div>
+                <button class="pin pin-tr" data-ref="r10" type="button" aria-label="10 运行中的过程组">10</button>
+              </div>
+            </section>
+
+            <div class="bottom-dock">
+              <!-- 运行状态行 -->
+              <div class="running-line zone" data-zone="r11">
+                <span class="rl-star" aria-hidden="true">✻</span>
+                <span class="rl-text">思考中</span>
+                <span class="rl-meta">(4s · ↓ 1.1k tokens)</span>
+                <button class="pin" data-ref="r11" type="button" aria-label="11 运行状态行">11</button>
+              </div>
+
+              <div class="composer-wrap">
+                <div class="composer-card zone" data-zone="r12">
+                  <div class="input-row">
+                    <span class="input-placeholder">输入消息，输入 / 使用命令</span>
+                    <div class="attach zone" data-zone="r13" aria-label="添加图片">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                      <button class="pin pin-tr" data-ref="r13" type="button" aria-label="13 添加图片">13</button>
+                    </div>
+                    <div class="send-btn zone" data-zone="r14" aria-label="中断当前 turn">
+                      <span class="stop-square" aria-hidden="true"></span>
+                      <button class="pin pin-tr" data-ref="r14" type="button" aria-label="14 发送或中断按钮">14</button>
+                    </div>
+                  </div>
+                  <div class="pills zone" data-zone="r15">
+                    <span class="pill"><span class="agent-dot" aria-hidden="true"></span>Claude Code
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                    <span class="pill">默认模式
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                    <span class="pill grow"><span class="txt">Sonnet 5.6 · 高</span>
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                    <button class="pin pin-bl" data-ref="r15" type="button" aria-label="15 选择器 pills">15</button>
+                  </div>
+                  <button class="pin pin-tl" data-ref="r12" type="button" aria-label="12 输入卡片">12</button>
+                </div>
+              </div>
+              <div class="home-indicator" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧图例 -->
+    <aside class="legend" aria-label="区域说明">
+      <div class="legend-group">
+        <h2 class="legend-group-title">顶部 AppBar</h2>
+
+        <button type="button" class="legend-item" data-legend="r01">
+          <span class="num">01</span>
+          <span class="legend-copy">
+            <span class="legend-title">返回 · 逐级返回</span>
+            <span class="legend-desc">AppBar 返回、手势返回与系统返回共用同一层级：预览页 → 视图菜单 → 变更/文件视图 → 会话 → 退出；仅聊天视图中的返回才离开会话。</span>
+            <span class="legend-spec">mobile-workspace/session-tab-gesture-back</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r02">
+          <span class="num">02</span>
+          <span class="legend-copy">
+            <span class="legend-title">会话标题 + 项目名</span>
+            <span class="legend-desc">固定两行紧凑布局：会话标题（为空时回退「会话 &lt;id 前 8 位&gt;」）与项目行。项目名未到时保留占位；网络刷新指示只在项目行居中显示，不覆盖标题、不引起跳动。</span>
+            <span class="legend-spec">mobile-workspace/session-header-stable</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r03">
+          <span class="num">03</span>
+          <span class="legend-copy">
+            <span class="legend-title">上下文窗口进度环</span>
+            <span class="legend-desc">仅在 <code>usedTokens</code> 与 <code>windowTokens</code> 都有效时显示。点击打开详情（已用 / 窗口 / 百分比 / 剩余 / 当前模型）；60–84% 用警告色，≥85% 用危险色并提示 <code>/compact</code>；切换 Agent 或模型后隐藏，直到新 turn 上报。</span>
+            <span class="legend-spec">mobile-workspace/context-usage-ring</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r04">
+          <span class="num">04</span>
+          <span class="legend-copy">
+            <span class="legend-title">视图选择器 · 会话 / 变更 / 文件</span>
+            <span class="legend-desc">下拉切换，不额外占用常驻行。「变更」立即显示真实变更数（来自工作区摘要推送）；「文件」首次打开后才读根目录并显示已加载条目数。点击菜单外部关闭且不改变当前视图。</span>
+            <span class="legend-spec">mobile-workspace/session-view-selector</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="legend-group">
+        <h2 class="legend-group-title">消息流 Transcript</h2>
+
+        <button type="button" class="legend-item" data-legend="r05">
+          <span class="num">05</span>
+          <span class="legend-copy">
+            <span class="legend-title">聊天消息滚动区</span>
+            <span class="legend-desc">默认跟随底部；上翻离开阈值后不被新消息拉回，底部居中悬浮「回到底部」按钮。有更早历史时上翻到顶按需加载，顶部展示加载 / 失败 / 耗尽状态；前置历史保持可视锚点、分组标识与展开状态。</span>
+            <span class="legend-spec">mobile-workspace/auto-scroll-follow · auto-scroll-prepend-anchor</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r06">
+          <span class="num">06</span>
+          <span class="legend-copy">
+            <span class="legend-title">用户消息气泡</span>
+            <span class="legend-desc">右对齐气泡；超长消息默认截断且不可展开。图片以缩略图随消息展示（点击全屏缩放/关闭）；本地命令显示为「本地命令」标签 + 等宽 <code>/name args</code> + 最多 16 行输出预览。</span>
+            <span class="legend-spec">mobile-workspace/user-prompt-truncation · mobile-local-command</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r07">
+          <span class="num">07</span>
+          <span class="legend-copy">
+            <span class="legend-title">过程组（折叠态）</span>
+            <span class="legend-desc">同一 turn 内连续 <code>toolCall</code> / <code>reasoning</code> / <code>raw</code> 合并为过程组（「显示工具调用块」默认关闭）。完成后折叠态只显示摘要行「过程 · N 项 · 命令 X · 思考 Y」，不展示 <code>⎿</code> 结果预览；运行中才在下方显示单行预览（<code>└ $</code> 命令，或进行中成员非命令时最近已结束工具的 <code>⎿</code> 预览）。点按展开后按原顺序显示成员，成员仍可单独展开（输入 / 输出 / 退出码 / diff / MCP / Raw）。</span>
+            <span class="legend-spec">mobile-workspace/process-group-summary · process-group-expand</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r08">
+          <span class="num">08</span>
+          <span class="legend-copy">
+            <span class="legend-title">助手 Markdown 消息</span>
+            <span class="legend-desc">以 <code>⏺</code> 标记起始；渲染标题、列表、代码块、行内代码、表格、图片与链接，不执行原始 HTML。本地文件链接打开工作区预览（目录定位到文件视图）；http(s) 在应用内嵌浏览器打开；回环地址提示到电脑打开。</span>
+            <span class="legend-spec">mobile-workspace/assistant-markdown · chat-directory-link-reveal</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r09">
+          <span class="num">09</span>
+          <span class="legend-copy">
+            <span class="legend-title">回合统计行</span>
+            <span class="legend-desc">每个完成 turn 末尾显示 <code>✻</code> 统计行：「用时 &lt;duration&gt; · &lt;tokens&gt; tokens」。任一数据缺失时只显示可用部分，两者都缺失时不显示。</span>
+            <span class="legend-spec">mobile-workspace/turn-summary</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r10">
+          <span class="num">10</span>
+          <span class="legend-copy">
+            <span class="legend-title">运行中的过程组 / 工具活动块</span>
+            <span class="legend-desc">存在进行中的工具时，同一摘要行原地显示活动标题（如「正在运行命令」）与 <code>└ $</code> 单行命令预览，左侧固定槽位显示 <code>✻</code>，不额外插入子行；全部结束后原地切回摘要文案并移除预览行，折叠态不再保留结果预览，标题与内容列保持对齐不跳动。</span>
+            <span class="legend-spec">mobile-workspace/process-group-summary</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="legend-group">
+        <h2 class="legend-group-title">运行状态与输入区</h2>
+
+        <button type="button" class="legend-item" data-legend="r11">
+          <span class="num">11</span>
+          <span class="legend-copy">
+            <span class="legend-title">运行状态行</span>
+            <span class="legend-desc">固定在输入区上方、不在滚动区内。显示 <code>✻ 思考中 (用时 · ↓ live tokens)</code>；当前 turn 的用户消息尚未出现、等待权限或等待计划审批时不显示。完成后该行消失，改由消息流末尾的统计行记录用时与 tokens。</span>
+            <span class="legend-spec">mobile-workspace/running-after-user</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r12">
+          <span class="num">12</span>
+          <span class="legend-copy">
+            <span class="legend-title">输入卡片（Composer）</span>
+            <span class="legend-desc">多行文本输入，上方承载待发图片条、附件提示、斜杠命令面板与提示建议。运行中：空输入或 Agent 不支持 steering 时按钮为中断；支持 steering 且输入普通非空文本时按钮变发送，通过 <code>steer_turn</code> 注入当前 turn。以 <code>/</code> 开头的命令、存在待发图片时不可注入并保留输入。</span>
+            <span class="legend-spec">mobile-workspace/composer-steer · composer-steer-unsupported</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r13">
+          <span class="num">13</span>
+          <span class="legend-copy">
+            <span class="legend-title">添加图片（+）</span>
+            <span class="legend-desc">从相册或相机添加图片（HEIC 转 JPEG）。待发图片以缩略图条展示在输入框上方，可删除、失败重试；当前 Agent / 模型不支持 vision 或网关无法保留图片时显示降级提示，但仍允许发送。</span>
+            <span class="legend-spec">mobile-workspace/composer-image-library · mobile-image-non-vision-hint</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r14">
+          <span class="num">14</span>
+          <span class="legend-copy">
+            <span class="legend-title">发送 / 中断按钮</span>
+            <span class="legend-desc">空闲且有可发送内容时为发送（<code>↑</code>）；running / pending 且输入为空、Agent 不支持 steering 或待发图片时，原位替换为同尺寸强调色停止方块，点击只中断当前 turn 并保留草稿，不被空输入、模型不可用或附件上传禁用条件禁用；turn 结束后恢复发送按钮。</span>
+            <span class="legend-spec">mobile-workspace/composer-interrupt</span>
+          </span>
+        </button>
+
+        <button type="button" class="legend-item" data-legend="r15">
+          <span class="num">15</span>
+          <span class="legend-copy">
+            <span class="legend-title">Agent / 模式 / 模型与思考强度</span>
+            <span class="legend-desc">三个入口 pill。模型选择器打开三段式底部弹层（供应商 → 模型 → 思考强度）：点供应商立即选首个可用模型并同步、保持弹层；点模型立即同步并保持；点强度同步并关闭。不可用模型禁用；未登录的官方模型隐藏；没有可用模型时发送禁用并提示。Agent 未声明模式时模式 pill 置灰。</span>
+            <span class="legend-spec">mobile-workspace/session-model-tree</span>
+          </span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ================= 辅助视图与条件状态 ================= -->
+  <section class="aux-section" id="aux-views">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Aux Views &amp; Conditional States</div>
+        <h2>辅助视图与条件状态</h2>
+        <p>会话页在同一 AppBar 与内容区内切换「变更」「文件」「预览」；弹层与条件块只在对应状态出现，不改变主聊天结构。</p>
+      </div>
+    </div>
+
+    <div class="aux-grid">
+
+      <!-- A 视图下拉 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">A</span>
+          <h3>视图下拉菜单</h3>
+          <span class="aux-tag">AppBar · 视图选择器</span>
+        </div>
+        <div class="mini mini-dropdown">
+          <div class="mini-appbar">
+            <span class="mini-back">‹</span>
+            <span class="mini-apptitle">统计 git-test 文件<small>agentgo</small></span>
+            <span class="mini-ring"></span>
+            <span class="mini-viewbtn">会话 <i>⌄</i></span>
+          </div>
+          <div class="mini-menu">
+            <div class="mini-menu-item is-active">会话<span>✓</span></div>
+            <div class="mini-menu-item">变更<span class="mini-badge">4</span></div>
+            <div class="mini-menu-item">文件<span class="mini-badge">18</span></div>
+          </div>
+        </div>
+        <ul class="aux-notes">
+          <li>「变更」数量来自工作区摘要推送，无需先打开视图。</li>
+          <li>「文件」首次打开才读取根目录；数量 = 当前已加载目录中的文件条目数，未打开前不显示。</li>
+          <li>菜单展开时点击外部关闭，当前视图保持不变。</li>
+        </ul>
+      </article>
+
+      <!-- B 变更视图 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">B</span>
+          <h3>变更视图</h3>
+          <span class="aux-tag">AppBar · 视图 = 变更</span>
+        </div>
+        <div class="mini">
+          <div class="mini-viewhead">
+            <strong>变更</strong><span class="mini-count">4</span><span class="mini-add">+23</span><span class="mini-del">−9</span>
+          </div>
+          <div class="mini-filelist">
+            <div class="mini-filerow"><span class="mini-fileicon">▤</span><span class="mini-filename">src/features/sessions/SessionScreen.tsx</span><span class="mini-add">+18</span><span class="mini-del">−6</span></div>
+            <div class="mini-filerow"><span class="mini-fileicon">▤</span><span class="mini-filename">openspec/specs/mobile-workspace/spec.md</span><span class="mini-add">+4</span><span class="mini-del">−2</span></div>
+            <div class="mini-filerow"><span class="mini-fileicon">▤</span><span class="mini-filename">package.json</span><span class="mini-add">+1</span><span class="mini-del">−1</span></div>
+            <div class="mini-filerow"><span class="mini-fileicon">▤</span><span class="mini-filename">docs/session-page-diagram.html</span><span class="mini-filetag">未跟踪</span></div>
+          </div>
+        </div>
+        <ul class="aux-notes">
+          <li>首次打开「变更」视图才拉取列表；停留期间工作区摘要 revision 变化时刷新一次。</li>
+          <li>行数只统计 diff 内容行（不含 <code>@@</code>、<code>diff --git</code> 等头行），未跟踪文件显示真实新增行数。</li>
+          <li>加载 / 失败 / 截断状态只在内容区显示，不阻塞聊天；点击文件行进入预览页。</li>
+        </ul>
+      </article>
+
+      <!-- C 文件视图 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">C</span>
+          <h3>文件视图</h3>
+          <span class="aux-tag">AppBar · 视图 = 文件</span>
+        </div>
+        <div class="mini">
+          <div class="mini-viewhead">
+            <strong>文件</strong><span class="mini-count">18</span>
+          </div>
+          <div class="mini-tree">
+            <div class="tree-row"><span class="tree-chev">▸</span><span class="tree-folder">.agentgo/</span></div>
+            <div class="tree-row"><span class="tree-chev">▾</span><span class="tree-folder">apps/</span></div>
+            <div class="tree-row indent"><span class="tree-chev">▾</span><span class="tree-folder">mobile/</span></div>
+            <div class="tree-row indent2"><span class="tree-file">TSX</span><span>src/features/sessions/</span></div>
+            <div class="tree-row"><span class="tree-chev">▸</span><span class="tree-folder">docs/</span></div>
+            <div class="tree-row tree-muted"><span class="spinner-dot" aria-hidden="true"></span><span>展开目录时才读取子项…</span></div>
+          </div>
+        </div>
+        <ul class="aux-notes">
+          <li>根目录按需读取；子目录只在用户展开时读取，支持「加载更多」与失败重试。</li>
+          <li>文件数量 = 当前已加载目录中的文件条目数；未加载的目录不伪造、不计入。</li>
+          <li>点击文件或聊天中的目录链接：文件进入预览页，目录定位并高亮展开。</li>
+        </ul>
+      </article>
+
+      <!-- D 预览页 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">D</span>
+          <h3>工作区预览页</h3>
+          <span class="aux-tag">覆盖会话内容区 · 非弹窗</span>
+        </div>
+        <div class="mini">
+          <div class="mini-prevbar">
+            <span class="mini-back">‹</span>
+            <div class="mini-prevtitle">src/features/sessions/SessionScreen.tsx
+              <small><span class="ok">已修改</span> · +18 −6 · 已缓存</small>
+            </div>
+            <span class="mini-openbtn">↗</span>
+          </div>
+          <div class="mini-diff">
+            <div class="diff-line add">+ const [view, setView] = useState('chat')</div>
+            <div class="diff-line del">− const [tab, setTab] = useState('chat')</div>
+            <div class="diff-line ctx">  // 预览内容按需读取与缓存…</div>
+          </div>
+        </div>
+        <ul class="aux-notes">
+          <li>AppBar 显示返回、完整相对路径、状态摘要（变更状态与增删行数 / 文件大小）、缓存状态与系统打开入口。</li>
+          <li>传输时显示 Daemon 上传 + 手机下载进度；无真实字节进度时显示不确定态，缓存命中不重复拉取。</li>
+          <li>返回 / 手势 / 系统返回逐级关闭：预览 → 视图菜单 → 变更/文件视图 → 会话 → 退出；关闭后保留聊天滚动位置。</li>
+        </ul>
+      </article>
+
+      <!-- E 斜杠命令面板 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">E</span>
+          <h3>斜杠命令面板</h3>
+          <span class="aux-tag">输入区上方 · 条件展开</span>
+        </div>
+        <div class="mini">
+          <div class="mini-cmd-panel">
+            <div class="mini-cmd-title">命令</div>
+            <div class="mini-cmd-row active"><code>/compact</code><span>压缩上下文</span></div>
+            <div class="mini-cmd-row"><code>/init</code><span>初始化项目</span></div>
+            <div class="mini-cmd-row"><code>/model</code><span>切换模型</span></div>
+          </div>
+          <div class="mini-composer">
+            <span class="mini-inputtext mono">/co</span>
+            <span class="mini-circle">+</span>
+            <span class="mini-circle accent">↑</span>
+          </div>
+        </div>
+        <ul class="aux-notes">
+          <li>输入整体以 <code>/</code> 开头且 <code>/</code> 后无空白 / 换行时出现；有加载中、空列表、不支持、暂不可用与错误状态。</li>
+          <li>点击命令只把输入替换为 <code>/name</code>（有参数提示时追加一个空格），不自动发送；出现空格、换行、切换会话 / Agent 或插入完成时关闭。</li>
+          <li>运行中不发送任何斜杠命令：点击仅提示「本轮结束后才能发送命令」，输入保留。</li>
+        </ul>
+      </article>
+
+      <!-- F 图片附件 + Steering -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">F</span>
+          <h3>图片附件与运行中追加（Steering）</h3>
+          <span class="aux-tag">Composer · 条件状态</span>
+        </div>
+        <div class="mini">
+          <div class="mini-thumbs">
+            <span class="mini-thumb">IMG</span>
+            <span class="mini-thumb">JPG</span>
+            <span class="mini-thumbadd">+</span>
+          </div>
+          <div class="mini-warnhint">当前模型未声明 vision：仍可发送，但图片可能无法被识别</div>
+          <div class="mini-composer">
+            <span class="mini-inputtext">顺便检查 lock 文件</span>
+            <span class="mini-circle">+</span>
+            <span class="mini-circle accent">↑</span>
+          </div>
+          <div class="mini-captionline"><b>Steering：</b>运行中 + 非空普通文本 → 发送按钮原位出现，点击通过 <code>steer_turn</code> 注入当前 turn；成功后清空输入并把消息显示在 transcript 中。</div>
+        </div>
+        <ul class="aux-notes">
+          <li>待发图片可删除与失败重试；运行中带待发图片不可注入，提示图片暂不支持并保留输入。</li>
+          <li>steering 失败（含 <code>steering_not_delivered</code>）移除乐观消息、恢复草稿并显示可读错误。</li>
+          <li>pending（等待权限）时仍可注入，且不会响应或取消未决权限请求。</li>
+        </ul>
+      </article>
+
+      <!-- G 模型与思考强度 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">G</span>
+          <h3>模型与思考强度 · 三段式弹层</h3>
+          <span class="aux-tag">底部弹层 · 供应商 → 模型 → 强度</span>
+        </div>
+        <div class="mini mini-sheet">
+          <div class="mini-sheet-title">模型与思考强度</div>
+          <div class="mini-cascade">
+            <div class="mini-col">
+              <span class="mini-colhead">供应商</span>
+              <span class="mini-opt is-active">Anthropic ✓</span>
+              <span class="mini-opt">DeepSeek</span>
+              <span class="mini-opt">OpenAI</span>
+            </div>
+            <div class="mini-col">
+              <span class="mini-colhead">模型</span>
+              <span class="mini-opt">Opus 5.6</span>
+              <span class="mini-opt is-active">Sonnet 5.6 ✓</span>
+              <span class="mini-opt is-disabled">Haiku 5.5</span>
+            </div>
+            <div class="mini-col">
+              <span class="mini-colhead">思考强度</span>
+              <span class="mini-opt">低</span>
+              <span class="mini-opt">中</span>
+              <span class="mini-opt is-active">高 ✓</span>
+            </div>
+          </div>
+        </div>
+        <ul class="aux-notes">
+          <li>三段同时可见并预置当前选择路径；点供应商立即选其首个可用模型并同步且保持弹层，点模型立即同步（强度按能力就近钳制）且保持弹层，点强度同步并关闭。</li>
+          <li>不可用模型显示并禁用；因 Agent CLI 未登录而不可用的官方模型隐藏；没有可用模型时仍可调强度，发送按钮禁用并提示原因。</li>
+          <li>运行中切换按 <code>live</code> / <code>restart</code> 立即生效（不显示「已应用到当前轮」提示）；失败回滚到实际 desired 并显示错误。</li>
+        </ul>
+      </article>
+
+      <!-- H 上下文用量详情 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">H</span>
+          <h3>上下文用量详情</h3>
+          <span class="aux-tag">点击进度环 · 详情弹层</span>
+        </div>
+        <div class="mini mini-usage">
+          <div class="mini-usage-top">
+            <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="#263143" stroke-width="2.6"/>
+              <circle cx="12" cy="12" r="9" fill="none" stroke="#5b8cff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="38.45 18.1" transform="rotate(-90 12 12)"/>
+            </svg>
+            <div><strong>68%</strong><small>上下文窗口</small></div>
+          </div>
+          <div class="mini-kv"><span>已用</span><b>86.4k tokens</b></div>
+          <div class="mini-kv"><span>窗口</span><b>128k tokens</b></div>
+          <div class="mini-kv"><span>剩余</span><b>41.6k tokens</b></div>
+          <div class="mini-kv"><span>当前模型</span><b>Claude Sonnet 5.6</b></div>
+        </div>
+        <ul class="aux-notes">
+          <li>百分比按 <code>usedTokens / windowTokens</code> 四舍五入并截断到 0–100；超过窗口显示 100%。</li>
+          <li>60–84% 警告色；≥85% 危险色并提示可 <code>/compact</code>；无数据或切换 Agent / 模型后隐藏。</li>
+        </ul>
+      </article>
+
+      <!-- I 权限请求 & 计划审批 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">I</span>
+          <h3>权限请求与计划审批</h3>
+          <span class="aux-tag">消息流条件块 · pending</span>
+        </div>
+        <div class="mini">
+          <div class="mini-cardblock">
+            <div class="mini-cardblock-title">权限请求</div>
+            <div class="mini-codebox">Bash · rm -rf dist &amp;&amp; pnpm build</div>
+            <div class="mini-btnrow"><span class="mini-btn primary">允许</span><span class="mini-btn">拒绝</span></div>
+          </div>
+          <div class="mini-cardblock">
+            <div class="mini-cardblock-title">计划审批</div>
+            <div class="mini-planmd"><strong>实施计划</strong>1. 调整 AppBar 布局<br>2. 更新移动端测试</div>
+            <div class="mini-btnrow"><span class="mini-btn primary">实施此计划</span><span class="mini-btn">留在计划模式</span></div>
+          </div>
+        </div>
+        <ul class="aux-notes">
+          <li>权限详情默认按 40 列裁剪为 8 行，超出显示「… +N 行」展开；允许 / 拒绝后继续当前 turn。</li>
+          <li>计划审批渲染 Markdown 计划，提供多个选项与可选反馈输入；等待审批时运行状态行隐藏。</li>
+          <li>两者都位于 transcript 内对应位置，不遮挡输入区；pending 时仍可按 Steering 规则追加消息。</li>
+        </ul>
+      </article>
+
+      <!-- J Todo / 子代理 / 本地命令 / 回到底部 -->
+      <article class="aux-card">
+        <div class="aux-head">
+          <span class="aux-letter">J</span>
+          <h3>其他消息块与回到底部</h3>
+          <span class="aux-tag">transcript · 条件块</span>
+        </div>
+        <div class="mini">
+          <div class="mini-blockrow">
+            <span class="mini-marker">◈</span><b>待办清单</b><span class="mini-pill">2/4 完成</span><span class="mini-caret">▸</span>
+          </div>
+          <div class="mini-blockrow">
+            <span class="mini-marker">⏺</span><span>Task</span><span class="mini-muted">(完成 6 次工具调用 · 12.4k tokens)</span><span class="mini-caret">▸</span>
+          </div>
+          <div class="mini-blockrow">
+            <span class="mini-tag">本地命令</span><code class="mono">/compact</code><span class="mini-muted">输出预览 16 行 ▸</span>
+          </div>
+          <div class="mini-scrollstage">
+            <span class="mini-floatbtn">⌄ 回到底部</span>
+          </div>
+        </div>
+        <ul class="aux-notes">
+          <li><b>TodoWrite</b> 渲染为内联待办清单（不是文件写入工具）：折叠显示 <code>N/M 完成</code>，展开显示待处理 / 进行中 / 已完成，超过 5 项先显示前 5 项与「显示全部」。</li>
+          <li><b>Task / 子代理</b> 折叠摘要显示可用统计；展开显示子代理 prompt、文本 / thinking 与最终结果，不把内部工具调用嵌套成结构化工具块。</li>
+          <li><b>回到底部按钮</b> 在用户上翻离开底部阈值后于聊天区底部、输入框上方居中显示；点击、滚回底部、发送或切换会话后隐藏。本地命令输出超出 16 行或首行超长时提供展开 / 收起。</li>
+        </ul>
+      </article>
+
+    </div>
+
+    <div class="notice-strip">
+      <span class="notice-label">提示与错误</span>
+      <div class="notice-items">
+        <span>连接 / 中继异常：AppBar 下方的连接提示条，可重试或清除。</span>
+        <span>发送、切换模型 / 模式、steering 失败：可读错误条，失败时恢复草稿与乐观消息。</span>
+        <span>变更 / 文件 / 预览加载失败：只在对应内容区显示错误与重试，不阻塞聊天。</span>
+        <span>模型不可用：输入区上方提示原因并禁用发送，模型选择器仍可打开调整思考强度。</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    示意图依据 <code>openspec/specs/mobile-workspace/spec.md</code>（唯一行为权威）与 <code>apps/mobile/src/features/sessions</code> 当前实现绘制；示例会话、文件名、tokens 与用量均为虚构数据。
+    像素排布为示意，行为验收以 specs 与测试为准。生成日期：2026-12-25。
+  </footer>
+</div>
+
+<script>
+(function () {
+  var hovered = null;
+  var pinned = null;
+
+  function paint() {
+    var ref = hovered || pinned;
+    var highlighted = document.querySelectorAll('.hl');
+    for (var i = 0; i < highlighted.length; i++) highlighted[i].classList.remove('hl');
+    if (ref) {
+      var nodes = document.querySelectorAll(
+        '[data-zone="' + ref + '"], [data-ref="' + ref + '"], [data-legend="' + ref + '"]'
+      );
+      for (var j = 0; j < nodes.length; j++) nodes[j].classList.add('hl');
+    }
+    document.body.classList.toggle('has-pin', pinned !== null);
+  }
+
+  function refFromEvent(event) {
+    var target = event.target;
+    if (!target || typeof target.closest !== 'function') return null;
+    var el = target.closest('[data-ref], [data-legend]');
+    if (!el) return null;
+    return el.getAttribute('data-ref') || el.getAttribute('data-legend');
+  }
+
+  document.addEventListener('mouseover', function (event) {
+    hovered = refFromEvent(event);
+    paint();
+  });
+
+  document.documentElement.addEventListener('mouseleave', function () {
+    hovered = null;
+    paint();
+  });
+
+  document.addEventListener('click', function (event) {
+    var ref = refFromEvent(event);
+    if (!ref) return;
+    pinned = pinned === ref ? null : ref;
+    paint();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      hovered = null;
+      pinned = null;
+      paint();
+    }
+  });
+})();
+</script>
+</body>
+</html>

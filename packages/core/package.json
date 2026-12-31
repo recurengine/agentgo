@@ -1,0 +1,38 @@
+{
+  "name": "@agentgo/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./agent-command": "./src/agent-command/index.ts",
+    "./agent-mode": "./src/agent-mode/index.ts",
+    "./async": "./src/async/index.ts",
+    "./attachments": "./src/attachments/index.ts",
+    "./build-info": "./src/build-info/index.ts",
+    "./context": "./src/context/index.ts",
+    "./session": "./src/session/index.ts",
+    "./session-draft": "./src/session-draft/index.ts",
+    "./session-preferences": "./src/session-preferences/index.ts",
+    "./events": "./src/events/index.ts",
+    "./files": "./src/files/index.ts",
+    "./presentation": "./src/presentation/index.ts",
+    "./model-selection": "./src/model-selection/index.ts",
+    "./projects": "./src/projects/index.ts",
+    "./server-url": "./src/server-url/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./credentials": "./src/credentials/index.ts",
+    "./json": "./src/json/index.ts",
+    "./retry": "./src/retry/index.ts",
+    "./mobile": "./src/mobile/index.ts",
+    "./mobile-login": "./src/mobile-login/index.ts",
+    "./transcript": "./src/transcript/index.ts",
+    "./usage-stats": "./src/usage-stats/index.ts",
+    "./text": "./src/text/index.ts"
+  },
+  "dependencies": {
+    "@agentgo/llm": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@agentgo/config",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./paths": "./src/paths/index.ts",
+    "./endpoint": "./src/endpoint/index.ts",
+    "./install": "./src/install/index.ts",
+    "./atomic": "./src/atomic/index.ts",
+    "./version": "./src/version/index.ts"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

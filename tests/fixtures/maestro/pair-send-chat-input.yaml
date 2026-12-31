@@ -1,0 +1,8 @@
+appId: com.recurrengine.agentgo
+---
+- hideKeyboard
+- tapOn:
+    id: "send"
+- extendedWaitUntil:
+    visible: ".*large payload.*"
+    timeout: 30000

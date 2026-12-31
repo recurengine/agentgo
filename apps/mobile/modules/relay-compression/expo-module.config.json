@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "apple"],
+  "apple": {
+    "modules": ["RelayCompressionModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.relaycompression.RelayCompressionModule"]
+  }
+}

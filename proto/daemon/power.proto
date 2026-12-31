@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service PowerService {
+  // 读取主机当前电源来源下的空闲休眠状态；只读，不修改系统设置。
+  rpc GetPowerStatus(GetPowerStatusRequest) returns (GetPowerStatusReply);
+}
+
+// HostSleepPolicy 主机空闲休眠策略。
+enum HostSleepPolicy {
+  HOST_SLEEP_POLICY_UNSPECIFIED = 0; // 未知或无法检测。
+  HOST_SLEEP_POLICY_NEVER = 1; // 不会因空闲自动休眠。
+  HOST_SLEEP_POLICY_IDLE = 2; // 空闲后会进入休眠。
+}
+
+message GetPowerStatusRequest {}
+
+message GetPowerStatusReply {
+  string platform = 1; // 平台标识：darwin / win32 / linux 等。
+  HostSleepPolicy policy = 2; // 当前电源来源下的空闲休眠策略。
+  int32 idle_sleep_seconds = 3; // 空闲多久进入休眠；0 表示未知或不适用。
+  bool inhibited = 4; // 当前是否有进程阻止空闲休眠。
+  bool on_battery = 5; // 是否正在使用电池。
+  bool portable = 6; // 是否笔记本电脑。
+}

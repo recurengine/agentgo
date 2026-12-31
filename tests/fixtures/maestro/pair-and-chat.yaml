@@ -1,0 +1,29 @@
+appId: com.recurrengine.agentgo
+---
+# The harness fills the login credential before this flow runs; the flow only
+# submits it and continues with the authenticated UI.
+- tapOn:
+    id: "login-credential-submit"
+- extendedWaitUntil:
+    visible:
+      id: "sessions-screen"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "session-row-.*"
+    timeout: 20000
+- tapOn:
+    id: "session-row-.*"
+- extendedWaitUntil:
+    visible:
+      id: "session-screen"
+    timeout: 20000
+- tapOn:
+    id: "chat-input"
+- inputText: "hello"
+- hideKeyboard
+- tapOn:
+    id: "send"
+- extendedWaitUntil:
+    visible: "slow 1slow 2"
+    timeout: 30000

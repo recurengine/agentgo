@@ -1,0 +1,48 @@
+export const errors = {
+  titles: {
+    connection: '无法连接到服务器',
+    desktop: '电脑端未连接',
+    timeout: '连接超时',
+    auth: '登录已失效',
+    pairing: '电脑配对已失效',
+    permission: '没有权限执行该操作',
+    notFound: '内容不存在或已被删除',
+    workspace: '项目工作目录不可用：{path}',
+    server: '服务器处理失败',
+    unknown: '操作失败，请重试',
+  },
+  hints: {
+    connection:
+      '请检查手机网络或服务器地址。通过服务端中继连接时，手机无需与电脑处于同一局域网；连接恢复后会自动重连。',
+    desktop:
+      '电脑端 AgentGo 已退出或与服务器断开。请启动电脑端并保持手机接入开启，恢复后会自动重连。',
+    timeout: '服务器暂未响应，请稍后重试。',
+    auth: '请重新登录后再试。',
+    pairing: '请在电脑端重新生成登录凭证并扫码。',
+    permission: '请检查当前账号或电脑权限。',
+    workspace: '项目目录可能已被移动或删除，或当前无法访问。请把目录恢复到原位置后重试。',
+    server: '请稍后重试。',
+    unknown: '若持续出现，请展开详情并复制诊断信息。',
+  },
+  validation: {
+    invalidArgument: '请求无效，请检查输入后重试',
+    failedPrecondition: '当前状态无法完成该操作',
+    fallback: '请求无法完成',
+    canceled: '操作已取消',
+    rawUnavailable: '请求未能完成，请展开详情查看原始信息',
+  },
+  detail: {
+    server: '服务器：{value}',
+    code: '错误码：{value}',
+    kind: '类型：{value}',
+  },
+  retry: '重试',
+  retrying: '重连中…',
+  reconnecting: '正在自动重连…',
+  connecting: '连接中…',
+  connectionLost: '暂时无法连接到服务器',
+  details: '查看详情',
+  hideDetails: '收起详情',
+  copyDiagnostics: '复制诊断',
+  copied: '已复制',
+} as const;

@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package server;
+
+option go_package = "server/pkg/gen/server;server";
+
+// AuthService 账号登录与用户身份。
+service AuthService {
+  // 发起第三方登录（当前实现为 GitHub Device Flow），返回设备码与轮询会话。
+  rpc Login(LoginRequest) returns (LoginReply);
+  // 轮询第三方登录会话状态；授权成功后返回用户与访问令牌。
+  rpc PollLogin(PollLoginRequest) returns (PollLoginReply);
+  // 退出登录并使当前令牌失效。
+  rpc Logout(LogoutRequest) returns (LogoutReply);
+  // 获取当前登录用户。
+  rpc GetUser(GetUserRequest) returns (GetUserReply);
+  // 使用 refresh token 轮换并签发新的 access/refresh token。
+  rpc Refresh(RefreshRequest) returns (RefreshReply);
+}
+
+// LoginProvider 登录提供方。
+enum LoginProvider {
+  LOGIN_PROVIDER_UNSPECIFIED = 0;
+  LOGIN_PROVIDER_GITHUB = 1; // GitHub OAuth App Device Flow。
+}
+
+// LoginStatus 登录会话状态。
+enum LoginStatus {
+  LOGIN_STATUS_UNSPECIFIED = 0;
+  LOGIN_STATUS_PENDING = 1; // 等待用户在提供方完成授权。
+  LOGIN_STATUS_SLOW_DOWN = 2; // 轮询过快，需增大间隔。
+  LOGIN_STATUS_AUTHORIZED = 3; // 授权完成，返回用户与令牌。
+  LOGIN_STATUS_EXPIRED = 4; // 设备码或会话已过期。
+  LOGIN_STATUS_DENIED = 5; // 用户在提供方拒绝授权。
+  LOGIN_STATUS_ORG_NOT_ALLOWED = 6; // 用户不满足配置的组织成员限制。
+  LOGIN_STATUS_FAILED = 7; // 登录失败。
+}
+
+// User 用户基本信息。
+message User {
+  uint64 id = 1; // 用户 ID。
+  string email = 2; // 首个已验证身份邮箱；没有时为空。
+  string name = 3; // 显示名称。
+}
+
+message SessionTokens {
+  string access_token = 1; // 短时 access token（JWT）。
+  string refresh_token = 2; // 不透明 refresh token；每次刷新轮换。
+  int64 access_expires_at = 3; // access token 过期时间（Unix 毫秒）。
+  int64 refresh_expires_at = 4; // refresh token 过期时间（Unix 毫秒）。
+}
+
+message LoginRequest {
+  LoginProvider provider = 1; // 登录提供方。
+}
+
+message LoginReply {
+  string login_session_id = 1; // 服务端登录会话 ID，客户端用于轮询。
+  string user_code = 2; // 用户在提供方页面输入的设备码。
+  string verification_uri = 3; // 提供方授权页面 URL。
+  int64 expires_at = 4; // 会话过期时间（Unix 毫秒）。
+  int32 interval_seconds = 5; // 建议轮询间隔（秒）。
+}
+
+message PollLoginRequest {
+  string login_session_id = 1; // 登录会话 ID。
+}
+
+message PollLoginReply {
+  LoginStatus status = 1; // 登录状态。
+  User user = 2; // 仅 AUTHORIZED 时返回。
+  SessionTokens tokens = 3; // 仅 AUTHORIZED 时返回的会话令牌。
+  int32 interval_seconds = 4; // 仅 PENDING / SLOW_DOWN 时返回的下次轮询间隔。
+}
+
+message LogoutRequest {
+  string refresh_token = 1; // 可选：不传时按 Bearer JWT 的 sid 撤销。
+}
+
+message LogoutReply {}
+
+message GetUserRequest {}
+
+message GetUserReply {
+  User user = 1; // 当前登录用户。
+}
+
+message RefreshRequest {
+  string refresh_token = 1; // 当前 refresh token。
+}
+
+message RefreshReply {
+  SessionTokens tokens = 1; // 轮换后的会话令牌。
+}

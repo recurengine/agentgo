@@ -1,0 +1,304 @@
+syntax = "proto3";
+
+package daemon;
+
+import "daemon/model.proto";
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service SessionService {
+  // 创建会话，可指定 Agent、模型与 effort。
+  rpc CreateSession(CreateSessionRequest) returns (CreateSessionReply);
+  // 获取会话元数据、标题与当前状态；消息历史通过事件流获取。
+  rpc GetSession(GetSessionRequest) returns (GetSessionReply);
+  // 获取会话工作区的文件变更与 diff。
+  rpc GetSessionChanges(GetSessionChangesRequest) returns (GetSessionChangesReply);
+  // 列出会话工作区中的文件。
+  rpc ListSessionFiles(ListSessionFilesRequest) returns (ListSessionFilesReply);
+  // 读取会话工作区内一个文件的全文，供桌面端预览。
+  rpc ReadSessionFile(ReadSessionFileRequest) returns (ReadSessionFileReply);
+  // 读取会话工作区内一张图片的完整字节，供桌面端 Markdown 预览内嵌。
+  rpc ReadSessionFileImage(ReadSessionFileImageRequest) returns (ReadSessionFileImageReply);
+  // 切换会话使用的 Agent。
+  rpc SetSessionAgent(SetSessionAgentRequest) returns (SetSessionAgentReply);
+  // 结束会话并释放其运行资源。
+  rpc EndSession(EndSessionRequest) returns (EndSessionReply);
+  // 永久删除会话及其本机数据；会话运行中或等待权限时拒绝。
+  rpc DeleteSession(DeleteSessionRequest) returns (DeleteSessionReply);
+  // 设置会话模型与 effort；有 active turn 时按适配器策略即时生效。
+  rpc SetSessionModel(SetSessionModelRequest) returns (SetSessionModelReply);
+  // 设置会话执行模式；有 active turn 时按适配器策略即时生效。
+  rpc SetSessionMode(SetSessionModeRequest) returns (SetSessionModeReply);
+  // 显式修改会话名称；名称规范化后为空时拒绝。
+  rpc SetSessionTitle(SetSessionTitleRequest) returns (SetSessionTitleReply);
+  // 列出本机上的所有会话。
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsReply);
+  // 订阅运行中与待确认会话数量；建立后立即推送当前数量，之后仅在数量变化时推送。
+  rpc WatchSessionSummary(WatchSessionSummaryRequest) returns (stream SessionSummaryReply);
+  // 获取当前会话 Agent 真实声明的斜杠命令；不修改会话状态。
+  rpc ListSessionCommands(ListSessionCommandsRequest) returns (ListSessionCommandsReply);
+}
+
+// SessionStatus 会话状态。
+enum SessionStatus {
+  SESSION_STATUS_UNSPECIFIED = 0;
+  SESSION_STATUS_COMPLETED = 1; // 已完成，可启动新 turn。
+  SESSION_STATUS_RUNNING = 2; // 有 turn 正在执行。
+  SESSION_STATUS_PENDING = 3; // 有 turn 等待权限响应而待处理。
+  SESSION_STATUS_ENDED = 4; // 已结束，终态。
+}
+
+// SwitchEffectiveAt 模式/模型切换的生效时机。
+enum SwitchEffectiveAt {
+  SWITCH_EFFECTIVE_AT_UNSPECIFIED = 0;
+  SWITCH_EFFECTIVE_AT_CURRENT_TURN = 1; // 已应用到当前 turn。
+  SWITCH_EFFECTIVE_AT_NEXT_TURN = 2; // 无 active turn；下一条消息生效。
+}
+
+// SwitchStrategy 模式/模型切换采用的即时策略。
+enum SwitchStrategy {
+  SWITCH_STRATEGY_UNSPECIFIED = 0;
+  SWITCH_STRATEGY_LIVE = 1; // 适配器在当前 turn 内原位切换。
+  SWITCH_STRATEGY_RESTART = 2; // Daemon 中断当前 turn 并以新设置续跑。
+  SWITCH_STRATEGY_NONE = 3; // 无 active turn，只写 desired。
+}
+
+// SessionGitState 会话工作区相对创建基线的 Git 状态。
+enum SessionGitState {
+  SESSION_GIT_STATE_UNSPECIFIED = 0; // 无可展示状态。
+  SESSION_GIT_STATE_UNCOMMITTED = 1; // 工作区有未提交变更；优先于合并判定。
+  SESSION_GIT_STATE_UNMERGED = 2;    // 基线以来的提交未被任何其他分支包含。
+}
+
+// SessionGitStatus 会话工作区的 Git 状态摘要。
+message SessionGitStatus {
+  SessionGitState state = 1; // 展示状态。
+  string branch = 2; // 当前分支；detached HEAD 时为空。
+  int32 change_count = 3; // 未提交变更条目数；非 uncommitted 时为 0。
+  int32 commit_count = 4; // 基线以来的提交数；非 unmerged 时为 0。
+}
+
+// SessionNativeContext 是当前 Agent/路由下的原生上下文元数据。
+message SessionNativeContext {
+  string agent_id = 1; // 该原生会话所属 Agent。
+  string route = 2; // native / gateway。
+  string state = 3; // empty / seeding / ready / dirty / stale / unsupported / failed。
+  int64 covered_through_seq = 4; // 已确认观察到的 durable 水位。
+}
+
+// Session 会话状态与配置。
+message Session {
+  int64 id = 1;                                  // 会话在本机的数字标识。
+  int64 created_at = 2;                       // 创建时间（Unix 毫秒）。
+  int64 updated_at = 3;                       // 更新时间（Unix 毫秒）。
+  string agent_id = 4;                           // 当前 Agent 稳定标识。
+  SessionStatus status = 5;                      // 会话状态。
+  int64 last_user_message_at = 6;            // 最后一条被接受用户消息的时间（Unix 毫秒）。
+  ModelRef desired_model = 7;                    // 期望使用的模型，从下一轮起生效。
+  EffortLevel desired_effort = 8;                // 期望使用的思考强度，从下一轮起生效。
+  string desired_mode = 9;                      // 期望执行模式，从下一轮起生效；Agent 未声明模式时为空。
+  optional int64 project_id = 10;                // 绑定项目的数字标识；普通会话为空。
+  string project_path = 11;                      // 会话工作区路径。
+  string title = 12;                             // 会话标题；为空时客户端回退到会话标识。
+  SessionNativeContext native_context = 13;      // 当前原生上下文元数据；无账本时为空。
+  SessionGitStatus git_status = 14;              // Git 工作区状态；无项目绑定、非 Git 或无可展示状态时省略。
+  optional string git_branch = 15;               // 会话工作区当前分支；detached HEAD、非 Git 或探测失败时省略。
+}
+
+message CreateSessionRequest {
+  string agent_id = 1; // 会话使用的 Agent ID；为空时使用默认 Agent。
+  ModelRef model = 2; // 初始期望模型；为空时使用默认模型。
+  EffortLevel effort = 3; // 初始期望思考强度。
+  string mode = 4; // 初始期望模式；为空时使用当前 Agent 的默认模式。
+}
+
+message CreateSessionReply {
+  Session session = 1; // 创建后的会话。
+}
+
+message GetSessionRequest {
+  int64 session_id = 1; // 要查询的会话 ID。
+}
+
+message GetSessionReply {
+  Session session = 1; // 会话详情。
+}
+
+message GetSessionChangesRequest {
+  int64 session_id = 1; // 目标会话 ID。
+}
+
+// SessionChange 工作区中单个文件的变更。
+message SessionChange {
+  string path = 1; // 相对工作区的文件路径。
+  string status = 2; // Git 状态，如 modified / added / deleted / untracked。
+  string diff = 3; // 文本 diff；二进制文件为空。
+  bool binary = 4; // 是否为二进制文件。
+  bool truncated = 5; // diff 是否因超长被截断。
+}
+
+message GetSessionChangesReply {
+  repeated SessionChange changes = 1; // 文件变更列表。
+  string error = 2; // 获取失败原因；成功时为空。
+}
+
+message ListSessionFilesRequest {
+  int64 session_id = 1; // 目标会话 ID。
+}
+
+// SessionFile 会话工作区中的文件。
+message SessionFile {
+  string path = 1; // 相对工作区的文件路径。
+  int64 size = 2; // 文件大小（字节）。
+  int64 updated_at = 3; // 最后修改时间（Unix 毫秒）。
+}
+
+message ListSessionFilesReply {
+  repeated SessionFile files = 1; // 文件列表。
+  string error = 2; // 获取失败原因；成功时为空。
+}
+
+message ReadSessionFileRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string path = 2; // 相对工作区的文件路径。
+}
+
+message ReadSessionFileReply {
+  string path = 1; // 相对工作区的文件路径。
+  string content = 2; // UTF-8 文本内容；二进制文件为空。
+  int64 size = 3; // 文件大小（字节）。
+  bool binary = 4; // 是否为二进制文件。
+  bool truncated = 5; // 内容是否因超限被截断。
+  string error = 6; // 读取失败原因；成功时为空。
+}
+
+message ReadSessionFileImageRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string path = 2; // 相对工作区的图片路径。
+}
+
+message ReadSessionFileImageReply {
+  string path = 1; // 相对工作区的图片路径。
+  bytes data = 2; // 图片完整字节；失败时为空。
+  string mime_type = 3; // 图片 MIME 类型。
+  int64 size = 4; // 图片大小（字节）。
+  string error = 5; // 读取失败原因；成功时为空。
+}
+
+message SetSessionAgentRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string agent_id = 2; // 要切换到的 Agent ID。
+  ModelRef model = 3; // 目标 Agent 的期望模型；为空时校验当前 desired 模型。
+  optional EffortLevel effort = 4; // 与模型一起生效的思考强度；未提供时沿用当前 effort。
+  bool remember = 5; // 是否把这次显式切换记为项目上次选择。
+}
+
+message SetSessionAgentReply {
+  Session session = 1; // 更新后的会话。
+}
+
+message EndSessionRequest {
+  int64 session_id = 1; // 要结束的会话 ID。
+}
+
+message EndSessionReply {}
+
+message DeleteSessionRequest {
+  int64 session_id = 1; // 要删除的会话 ID。
+}
+
+message DeleteSessionReply {
+  int64 session_id = 1; // 被删除的会话 ID。
+  repeated string warnings = 2; // 非致命警告，例如目录删除失败。
+}
+
+message SetSessionModelRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  ModelRef model = 2; // 新的期望模型。
+  EffortLevel effort = 3; // 新的期望思考强度。
+  string client_request_id = 4; // 幂等请求 ID；相同值重复提交返回同一结果。
+  bool remember_model = 5; // 是否将模型与供应商记为项目上次选择。
+  bool remember_effort = 6; // 是否将实际生效的思考强度记为项目上次选择。
+  bool auto_fallback = 7; // 客户端因当前模型不可见/未登录而自动回退时标记；事件 reason 记为 auto_fallback。
+}
+
+message SetSessionModelReply {
+  bool effort_adjusted = 2; // effort 是否因模型能力被就近调整。
+  SwitchEffectiveAt effective_at = 3; // 实际生效时机。
+  SwitchStrategy strategy = 4; // 实际采用的切换策略。
+  optional int64 turn_id = 5; // current_turn 时对应的 turn；restart 时为新 turn。
+}
+
+message SetSessionModeRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string mode = 2; // 新的期望模式；必须是当前 Agent 声明的模式。
+  bool remember = 3; // 是否把这次显式切换记为项目上次选择。
+}
+
+message SetSessionModeReply {
+  SwitchEffectiveAt effective_at = 2; // 实际生效时机。
+  SwitchStrategy strategy = 3; // 实际采用的切换策略。
+  optional int64 turn_id = 4; // current_turn 时对应的 turn；restart 时为新 turn。
+}
+
+message SetSessionTitleRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  string title = 2; // 新标题；规范化后为空时拒绝。
+}
+
+message SetSessionTitleReply {
+  Session session = 1; // 更新后的会话。
+}
+
+message ListSessionsRequest {
+  optional int64 before_updated_at = 1; // 上一页末尾的 updated_at；首页省略。
+  optional string before_session_id = 2; // 相同时间戳的会话 ID 兜底游标。
+  optional int32 limit = 3; // 每页数量；省略使用默认值，超过上限会被截断。
+}
+
+message ListSessionsReply {
+  repeated Session sessions = 1; // 按 (updated_at, session_id) 降序的一页会话。
+  bool has_more = 2; // 是否还有下一页。
+  optional int64 next_updated_at = 3; // 下一页游标时间；has_more 时有效。
+  optional string next_session_id = 4; // 下一页游标会话 ID。
+}
+
+// CommandListState 命令目录的可用状态。
+enum CommandListState {
+  COMMAND_LIST_STATE_UNSPECIFIED = 0;
+  COMMAND_LIST_STATE_READY = 1; // 已返回客户端可展示的命令列表。
+  COMMAND_LIST_STATE_UNSUPPORTED = 2; // 当前 Agent 不暴露命令目录。
+  COMMAND_LIST_STATE_UNAVAILABLE = 3; // 暂时不可用（运行中、会话结束、远端超时等）。
+  COMMAND_LIST_STATE_ERROR = 4; // 探测失败。
+}
+
+// AgentCommandInfo 当前 Agent 声明的一个斜杠命令。
+message AgentCommandInfo {
+  string name = 1; // 命令名，不含前导 "/"。
+  string description = 2; // 命令描述；可为空。
+  string argument_hint = 3; // 参数提示；可为空。
+  repeated string aliases = 4; // 别名，不含前导 "/"。
+  bool builtin = 5; // 是否为 Agent CLI 自带命令。
+  string source = 6; // 诊断来源，如 claude / acp / codex-prompt。
+}
+
+message ListSessionCommandsRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  bool refresh = 2; // 是否强制重新探测；仅会话 completed 时生效。
+}
+
+message ListSessionCommandsReply {
+  repeated AgentCommandInfo commands = 1; // 当前 Agent 声明的命令列表。
+  CommandListState state = 2; // 命令目录状态。
+  string code = 3; // 稳定机器码，如 turn_running / session_ended / timeout。
+  string detail = 4; // 可读的降级说明；成功时为空。
+}
+
+// WatchSessionSummaryRequest 无参数。
+message WatchSessionSummaryRequest {}
+
+// SessionSummaryReply 当前处于运行中和待确认状态的会话数量。
+message SessionSummaryReply {
+  int32 running = 1; // 运行中会话数。
+  int32 pending = 2; // 待确认会话数。
+}

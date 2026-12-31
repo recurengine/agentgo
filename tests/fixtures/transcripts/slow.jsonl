@@ -1,0 +1,4 @@
+{"turn":1,"seq":1,"type":"delta","payload":{"text":"slow 1"}}
+{"turn":1,"seq":2,"type":"delta","payload":{"text":"slow 2"}}
+{"turn":1,"seq":3,"type":"usage","payload":{"inputTokens":3,"outputTokens":2}}
+{"turn":1,"seq":4,"type":"completed","payload":{"text":"slow 1slow 2"}}

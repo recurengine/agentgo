@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Scan a QR code to sign in and pair your computer, or take a photo to send to that computer as a task attachment.",
+    "NSPhotoLibraryUsageDescription": "AgentGo sends the images you select, such as error screenshots, to your paired computer as task attachments."
+  }
+}

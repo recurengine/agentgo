@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.fileintake'
+version = '0.1.0'
+
+android {
+  namespace = "expo.modules.fileintake"
+}
+
+dependencies {
+  implementation "androidx.core:core:1.17.0"
+}

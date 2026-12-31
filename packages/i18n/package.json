@@ -1,0 +1,13 @@
+{
+  "name": "@agentgo/i18n",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./format": "./src/format.ts"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// 存储设置
+// ============================================================================
+
+// StorageSettings 本地存储设置。
+message StorageSettings {
+  int32 usage_retention_months = 1; // 用量统计保留月数；0 表示永久。
+  int32 session_retention_months = 2; // 会话保留月数；0 表示永久。
+}
+
+// GetStorageSettingsCall 读取存储设置。
+message GetStorageSettingsCall {}
+
+// GetStorageSettingsResult 存储设置结果。
+message GetStorageSettingsResult {
+  StorageSettings settings = 1; // 存储设置。
+}
+
+// UpdateStorageSettingsCall 更新存储设置。
+message UpdateStorageSettingsCall {
+  optional int32 usage_retention_months = 1; // 用量统计保留月数；0 表示永久，未提供表示不修改。
+  optional int32 session_retention_months = 2; // 会话保留月数；0 表示永久，未提供表示不修改。
+}
+
+// UpdateStorageSettingsResult 更新存储设置结果。
+message UpdateStorageSettingsResult {
+  StorageSettings settings = 1; // 存储设置。
+}

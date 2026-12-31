@@ -1,0 +1,140 @@
+/*
+ * Default AgentGo desktop theme.
+ *
+ * This file is the only place that defines theme values. Layout rules in
+ * styles.css consume these variables with var(). To add a custom theme,
+ * copy this file, override the variables you need, and load it in place of
+ * (or after) this one. Keep the variable names stable.
+ */
+:root {
+  color-scheme: light;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  /* Type scale */
+  --font-size-page-title: 20px;
+  --font-size-section: 14px;
+  --font-size-row: 14px;
+  --font-size-body: 14px;
+  --font-size-meta: 12px;
+  --font-size-caption: 11px;
+  --font-size-eyebrow: 10px;
+
+  /* List rhythm */
+  --row-height: 60px;
+  --row-radius: 10px;
+  --row-padding-x: 12px;
+  --row-gap: 12px;
+  --row-gap-y: 6px;
+  --page-gutter: 24px;
+
+  /* Surfaces */
+  --bg: #ffffff;
+  --rail: #f3f3f3;
+  --window-bg: #f3f3f3;
+  --surface: #f9f9f9;
+  --surface-2: #f3f3f3;
+  --surface-3: #ededed;
+  --elevated: #ffffff;
+  --composer: #ffffff;
+  --selected: #ededed;
+  --border: #e5e5e5;
+  --border-strong: #d4d4d4;
+
+  /* Text */
+  --text: #0d0d0d;
+  --text-2: #5d5d5d;
+  --text-3: #8f8f8f;
+
+  /* Interaction */
+  --accent: #0169cc;
+  --accent-hover: #004f99;
+  --accent-fg: #ffffff;
+  --accent-soft: #e5f3ff;
+  --accent-soft-border: #cce6ff;
+  --user-bubble: #e5f3ff;
+  --user-bubble-text: #00284d;
+
+  /* Semantic status */
+  --ok: #04b84c;
+  --ok-soft: #e6f7ec;
+  --warn: #b45309;
+  --warn-soft: #fdf3e2;
+  /* Git 分支状态标签：两端统一，不在深色主题中覆盖 */
+  --git-status-uncommitted: #b45309;
+  --git-status-unmerged: #0169cc;
+  --git-status-fg: #ffffff;
+  --danger: #e02e2a;
+  --danger-soft: #fdecec;
+
+  /* Media */
+  --media-stage: #000000;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --rail-w: 60px;
+  --sidebar-w: 288px;
+  --titlebar-h: 36px;
+
+  /* Chart series (kept independent from UI accent colors). */
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-3: #00b894;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #181818;
+  --rail: #282828;
+  --window-bg: #343434;
+  --surface: #1e1e1e;
+  --surface-2: #242424;
+  --surface-3: #303030;
+  --elevated: #242424;
+  --composer: #343434;
+  --selected: #303030;
+  --border: #2f2f2f;
+  --border-strong: #3d3d3d;
+
+  --text: #ececec;
+  --text-2: #a8a8a8;
+  --text-3: #7f7f7f;
+
+  --accent: #2c67c5;
+  --accent-hover: #3b7ad8;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(44, 103, 197, 0.18);
+  --accent-soft-border: rgba(44, 103, 197, 0.34);
+  --user-bubble: #143c74;
+  --user-bubble-text: #f4f8fc;
+
+  --ok: #3ddc84;
+  --ok-soft: rgba(61, 220, 132, 0.12);
+  --warn: #e8b15c;
+  --warn-soft: rgba(232, 177, 92, 0.12);
+  --danger: #f0736d;
+  --danger-soft: rgba(240, 115, 109, 0.12);
+
+  --media-stage: #000000;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+}

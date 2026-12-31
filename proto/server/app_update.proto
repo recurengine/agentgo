@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package server;
+
+option go_package = "server/pkg/gen/server;server";
+
+// AppUpdateService 向桌面端和移动端提供升级检查。
+// 应用服务通过 Connect 协议转发到官网服务，由官网完成升级判断。
+service AppUpdateService {
+  // CheckForcedUpdate 检查是否必须升级，应用启动时调用。
+  rpc CheckForcedUpdate(CheckForcedUpdateRequest) returns (CheckForcedUpdateReply);
+  // CheckUpdate 检查是否存在可升级的新版本，用户打开设置升级页面时调用。
+  rpc CheckUpdate(CheckUpdateRequest) returns (CheckUpdateReply);
+}
+
+// AppPlatform 是升级检查使用的客户端平台标识。
+enum AppPlatform {
+  APP_PLATFORM_UNSPECIFIED = 0; // 未指定平台，升级检查会拒绝该值。
+  APP_PLATFORM_MACOS = 1; // macOS 桌面端。
+  APP_PLATFORM_WINDOWS = 2; // Windows 桌面端。
+  APP_PLATFORM_LINUX = 3; // Linux 桌面端。
+  APP_PLATFORM_ANDROID = 4; // Android 移动端。
+  APP_PLATFORM_IOS = 5; // iOS 移动端。
+}
+
+// CheckForcedUpdateRequest 是应用启动时的强制升级检查请求。
+message CheckForcedUpdateRequest {
+  AppPlatform platform = 1; // 客户端运行平台，必填。
+  string arch = 2; // 安装产物匹配使用的架构，例如 arm64、x64。
+  string format = 3; // 安装产物匹配使用的格式，例如 zip、exe、appimage、deb、apk、ipa。
+  string current_version = 4; // 客户端当前应用版本，必须符合语义版本格式。
+}
+
+// CheckForcedUpdateReply 是强制升级检查结果。
+message CheckForcedUpdateReply {
+  bool required = 1; // 是否必须升级；当前版本低于平台最低支持版本且存在可用目标时为 true。
+  AppUpdateTarget latest = 2; // 必须升级时的安装目标；不强制升级时为空。
+}
+
+// CheckUpdateRequest 是设置升级页面的检查更新请求。
+message CheckUpdateRequest {
+  AppPlatform platform = 1; // 客户端运行平台，必填。
+  string arch = 2; // 安装产物匹配使用的架构，例如 arm64、x64。
+  string format = 3; // 安装产物匹配使用的格式，例如 zip、exe、appimage、deb、apk、ipa。
+  string current_version = 4; // 客户端当前应用版本，必须符合语义版本格式。
+}
+
+// CheckUpdateReply 是检查更新结果。
+message CheckUpdateReply {
+  bool update_available = 1; // 当前版本是否存在可升级的新版本。
+  AppUpdateTarget latest = 2; // 最新稳定目标；没有匹配产物时为空。
+}
+
+// AppUpdateTarget 是可安装的最新稳定升级目标。
+message AppUpdateTarget {
+  string version = 1; // 最新稳定版本号，语义版本格式。
+  string tag = 2; // 发布标签，用于标识产生该产物的发布。
+  string arch = 3; // 安装产物架构。
+  string format = 4; // 安装产物格式。
+  string file_name = 5; // 安装包文件名。
+  uint64 size_bytes = 6; // 安装包大小，单位为字节。
+  string sha256 = 7; // 安装包内容的 SHA-256 十六进制摘要。
+  string download_url = 8; // 非 iOS 平台的临时下载地址，通常带有时效签名参数；iOS 为空。
+  string install_url = 9; // iOS 的 App Store 安装地址；非 iOS 为空。
+}

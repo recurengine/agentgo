@@ -1,0 +1,188 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+import "relay/agent.proto";
+import "relay/attachment.proto";
+import "relay/command.proto";
+import "relay/common.proto";
+import "relay/event.proto";
+import "relay/import.proto";
+import "relay/model.proto";
+import "relay/project.proto";
+import "relay/session.proto";
+import "relay/stats.proto";
+import "relay/storage.proto";
+import "relay/turn.proto";
+import "relay/workspace.proto";
+
+// ============================================================================
+// 帧载荷
+// ============================================================================
+
+// Request 是手机→电脑密封后的明文。
+message Request {
+  string id = 1; // 请求 ID（含连接实例前缀）。
+  oneof method {
+    PingCall ping = 10; // 心跳。
+    ListSessionsCall list_sessions = 11; // 列出会话。
+    GetSessionCall get_session = 12; // 读取会话。
+    ListAgentsCall list_agents = 13; // 列出 Agent。
+    DetectAgentsCall detect_agents = 14; // 探测 Agent。
+    ListModelsCall list_models = 15; // 列出模型。
+    StartTurnCall start_turn = 16; // 启动 turn。
+    SteerTurnCall steer_turn = 17; // 运行中追加用户消息。
+    RespondPlanApprovalCall respond_plan_approval = 18; // 计划审批响应。
+    StageAttachmentBeginCall stage_attachment_begin = 19; // 开始附件上传。
+    StageAttachmentChunkCall stage_attachment_chunk = 20; // 上传附件分块。
+    StageAttachmentCommitCall stage_attachment_commit = 21; // 提交附件。
+    StageAttachmentAbortCall stage_attachment_abort = 22; // 中止附件。
+    ReadAttachmentCall read_attachment = 23; // 读取附件。
+    InterruptTurnCall interrupt_turn = 24; // 中断 turn。
+    RespondPermissionCall respond_permission = 25; // 权限响应。
+    SetSessionModelCall set_session_model = 26; // 切换模型。
+    SetSessionModeCall set_session_mode = 27; // 切换模式。
+    SetSessionAgentCall set_session_agent = 28; // 切换 Agent。
+    ListProjectsCall list_projects = 29; // 列出项目。
+    GetProjectCall get_project = 30; // 读取项目。
+    ListProjectSessionsCall list_project_sessions = 31; // 列出项目会话。
+    CreateProjectSessionCall create_project_session = 32; // 创建项目会话。
+    ListBranchesCall list_branches = 33; // 列出分支。
+    ListWorktreesCall list_worktrees = 34; // 列出 worktree。
+    ListProvidersCall list_providers = 35; // 列出供应商。
+    GetChangesCall get_changes = 36; // 读取变更。
+    ListDirCall list_dir = 37; // 读取目录直接子项。
+    AddProjectCall add_project = 38; // 添加项目。
+    BrowseDirsCall browse_dirs = 39; // 浏览电脑目录。
+    ListCommandsCall list_commands = 40; // 读取命令目录。
+    GetChangeDiffCall get_change_diff = 41; // 读取单文件变更 diff。
+    ReadWorkspaceFileCall read_workspace_file = 42; // 读取工作区文件全文。
+    StageWorkspaceContentCall stage_workspace_content = 43; // 中转完整工作区内容。
+    SyncSubscriptionsCall sync_subscriptions = 44; // 同步 session 订阅并续期。
+    ListSessionEventsCall list_session_events = 45; // 分页读取事件。
+    SetSessionTitleCall set_session_title = 46; // 修改会话名称。
+    DeleteSessionCall delete_session = 47; // 永久删除会话。
+    ListSessionChangesCall list_session_changes = 48; // 分页读取会话变更。
+    GetStorageSettingsCall get_storage_settings = 49; // 读取存储设置。
+    UpdateStorageSettingsCall update_storage_settings = 50; // 更新存储设置。
+    GetUsageStatsCall get_usage_stats = 51; // 读取用量统计。
+    ListImportAgentsCall list_import_agents = 52; // 列出可导入的 Agent。
+    ListImportProjectsCall list_import_projects = 53; // 分页列出原生项目。
+    ListImportSessionsCall list_import_sessions = 54; // 分页列出原生会话。
+    ImportSessionCall import_session = 55; // 导入原生会话。
+    OpenUrlOnComputerCall open_url_on_computer = 56; // 在电脑浏览器打开本地服务地址。
+    ListUsagesCall list_usages = 57; // 查询已添加供应商与官方订阅余量。
+    GetProviderUsageCall get_provider_usage = 58; // 查询单个供应商余量。
+    GetProjectSessionPreferencesCall get_project_session_preferences = 59; // 读取项目会话配置。
+    SetProjectSessionDefaultCall set_project_session_default = 60; // 设置项目默认。
+    RecordProjectSelectionCall record_project_selection = 61; // 记录项目最近选择。
+    GetAiRecipientCall get_ai_recipient = 62; // 查询接收方，不传正文。
+    AuthorizedAiCall authorized_ai = 63; // 老版本不识别时不能降级到普通操作。
+    CreateFileSessionCall create_file_session = 64; // 为手机文件任务创建独立会话。
+  }
+}
+
+// AuthorizedAiCall 受接收方约束的操作，响应沿用内部操作对应的结果类型。
+message AuthorizedAiCall {
+  string recipient_id = 1; // 当前会话和接收方的临时标识。
+  oneof action {
+    StartTurnCall start_turn = 10;
+    SteerTurnCall steer_turn = 11;
+    RespondPermissionCall respond_permission = 12;
+    RespondPlanApprovalCall respond_plan_approval = 13;
+    SetSessionModelCall set_session_model = 14;
+    SetSessionModeCall set_session_mode = 15;
+  }
+}
+
+// Response 是电脑→手机密封后返回的响应。
+message Response {
+  string id = 1; // 对应请求 ID。
+  int32 error_code = 2; // 0 表示成功；失败时为 daemon 业务错误码（daemon.DaemonErrorCode）。
+  string error_message = 3; // 失败原因（可读文本）；成功时为空。
+  oneof result {
+    PingResult ping = 10; // 心跳。
+    ListSessionsResult list_sessions = 11; // 会话列表。
+    GetSessionResult get_session = 12; // 单会话。
+    ListAgentsResult list_agents = 13; // Agent 列表。
+    DetectAgentsResult detect_agents = 14; // 探测 Agent。
+    ListModelsResult list_models = 15; // 模型列表。
+    StartTurnResult start_turn = 16; // turn 摘要。
+    SteerTurnResult steer_turn = 17; // 追加消息结果。
+    RespondPlanApprovalResult respond_plan_approval = 18; // 计划审批结果。
+    StageAttachmentBeginResult stage_attachment_begin = 19; // 上传 ID。
+    StageAttachmentChunkResult stage_attachment_chunk = 20; // 已接收字节。
+    StageAttachmentCommitResult stage_attachment_commit = 21; // 附件元数据。
+    EmptyResult stage_attachment_abort = 22; // 空结果。
+    ReadAttachmentResult read_attachment = 23; // 附件分块。
+    EmptyResult interrupt_turn = 24; // 空结果。
+    EmptyResult respond_permission = 25; // 空结果。
+    SetSessionModelResult set_session_model = 26; // 模型切换结果。
+    SetSessionModeResult set_session_mode = 27; // 模式切换结果。
+    SetSessionAgentResult set_session_agent = 28; // 会话快照。
+    ListProjectsResult list_projects = 29; // 项目列表。
+    GetProjectResult get_project = 30; // 单项目。
+    ListProjectSessionsResult list_project_sessions = 31; // 会话列表。
+    CreateProjectSessionResult create_project_session = 32; // 会话快照。
+    ListBranchesResult list_branches = 33; // 分支列表。
+    ListWorktreesResult list_worktrees = 34; // worktree 列表。
+    ListProvidersResult list_providers = 35; // 供应商列表。
+    GetChangesResult get_changes = 36; // 变更列表。
+    ListDirResult list_dir = 37; // 目录条目。
+    AddProjectResult add_project = 38; // 已登记项目。
+    BrowseDirsResult browse_dirs = 39; // 目录浏览结果。
+    ListCommandsResult list_commands = 40; // 命令目录。
+    GetChangeDiffResult get_change_diff = 41; // 单文件变更 diff。
+    ReadWorkspaceFileResult read_workspace_file = 42; // 工作区文件全文。
+    StageWorkspaceContentResult stage_workspace_content = 43; // 中转内容标识。
+    SyncSubscriptionsResult sync_subscriptions = 44; // 订阅同步结果。
+    ListSessionEventsResult list_session_events = 45; // 事件分页。
+    SetSessionTitleResult set_session_title = 46; // 会话快照。
+    DeleteSessionResult delete_session = 47; // 删除结果。
+    ListSessionChangesResult list_session_changes = 48; // 会话变更分页。
+    GetStorageSettingsResult get_storage_settings = 49; // 存储设置。
+    UpdateStorageSettingsResult update_storage_settings = 50; // 存储设置。
+    GetUsageStatsResult get_usage_stats = 51; // 用量统计。
+    ListImportAgentsResult list_import_agents = 52; // 可导入 Agent 列表。
+    ListImportProjectsResult list_import_projects = 53; // 原生项目分页。
+    ListImportSessionsResult list_import_sessions = 54; // 原生会话分页。
+    ImportSessionResult import_session = 55; // 导入结果。
+    EmptyResult open_url_on_computer = 56; // 已在电脑打开。
+    ListUsagesResult list_usages = 57; // 已添加供应商与官方订阅余量。
+    GetProviderUsageResult get_provider_usage = 58; // 单个供应商余量。
+    GetProjectSessionPreferencesResult get_project_session_preferences = 59; // 项目会话配置。
+    SetProjectSessionDefaultResult set_project_session_default = 60; // 项目默认更新结果。
+    RecordProjectSelectionResult record_project_selection = 61; // 项目最近选择结果。
+    GetAiRecipientResult get_ai_recipient = 62; // 接收方摘要。
+    CreateFileSessionResult create_file_session = 64; // 文件会话快照。
+  }
+}
+
+// DaemonPush 是电脑→手机密封后的主动推送明文。
+message DaemonPush {
+  oneof body {
+    LiveEvent live_event = 10; // 实时事件推送。
+    SessionEventsChanged session_events_changed = 11; // durable 变更通知。
+    SessionsChanged sessions_changed = 12; // 会话列表变更广播。
+    ResubscribeRequired resubscribe_required = 13; // 请求手机重发订阅。
+  }
+}
+
+// ============================================================================
+// 服务端控制载荷
+// ============================================================================
+
+// ServerPush 是服务端生成的 presence 控制载荷，承载在 NOTICE 帧的 ciphertext
+// 中（明文，不参与端到端加密），只描述电脑端可达性。
+message ServerPush {
+  ServerPushKind kind = 1;
+}
+
+// ServerPushKind presence 通知类型。
+enum ServerPushKind {
+  SERVER_PUSH_KIND_UNSPECIFIED = 0;
+  SERVER_PUSH_KIND_COMPUTER_OFFLINE = 1; // 电脑端没有可用中继连接。
+  SERVER_PUSH_KIND_COMPUTER_ONLINE = 2; // 电脑端已建立中继连接。
+}

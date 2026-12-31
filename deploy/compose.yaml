@@ -1,0 +1,109 @@
+name: agentgo-server
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: "${AGENTGO_SERVER_MYSQL_DATABASE:-agentgo}"
+      MYSQL_USER: "${AGENTGO_SERVER_MYSQL_USER:-agentgo}"
+      MYSQL_PASSWORD: "${AGENTGO_SERVER_MYSQL_PASSWORD:?缺少 AGENTGO_SERVER_MYSQL_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${AGENTGO_SERVER_MYSQL_ROOT_PASSWORD:?缺少 AGENTGO_SERVER_MYSQL_ROOT_PASSWORD}"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  server:
+    build:
+      context: ../apps/server
+      dockerfile: ../../deploy/Dockerfile
+      args:
+        # 构建阶段 Go 模块代理；优先使用宿主机 GOPROXY，否则用国内镜像。
+        GOPROXY: "${GOPROXY:-https://goproxy.cn,direct}"
+    image: "${AGENTGO_SERVER_IMAGE:-agentgo-server:local}"
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # 容器内固定监听 8080；宿主机端口由 ports 映射（默认 10000）控制。
+      AGENTGO_SERVER_ADDR: "0.0.0.0:8080"
+      # 容器内必须通过服务名访问 MySQL，不能用 127.0.0.1。
+      AGENTGO_SERVER_DSN: "${AGENTGO_SERVER_DSN:-${AGENTGO_SERVER_MYSQL_USER:-agentgo}:${AGENTGO_SERVER_MYSQL_PASSWORD:-agentgo}@tcp(${AGENTGO_SERVER_MYSQL_ADDR:-mysql:3306})/${AGENTGO_SERVER_MYSQL_DATABASE:-agentgo}?parseTime=true&charset=utf8mb4}"
+      AGENTGO_SERVER_DB_AUTO_MIGRATE: "${AGENTGO_SERVER_DB_AUTO_MIGRATE:-true}"
+      AGENTGO_SERVER_DB_MAX_OPEN_CONNS: "${AGENTGO_SERVER_DB_MAX_OPEN_CONNS:-}"
+      AGENTGO_SERVER_DB_MAX_IDLE_CONNS: "${AGENTGO_SERVER_DB_MAX_IDLE_CONNS:-}"
+      AGENTGO_SERVER_DB_CONN_MAX_LIFETIME: "${AGENTGO_SERVER_DB_CONN_MAX_LIFETIME:-}"
+      AGENTGO_SERVER_DB_CONN_MAX_IDLE_TIME: "${AGENTGO_SERVER_DB_CONN_MAX_IDLE_TIME:-}"
+      AGENTGO_SERVER_LOGIN_IP_BURST: "${AGENTGO_SERVER_LOGIN_IP_BURST:-}"
+      AGENTGO_SERVER_LOGIN_IP_REFILL: "${AGENTGO_SERVER_LOGIN_IP_REFILL:-}"
+      AGENTGO_SERVER_LOGIN_GLOBAL_BURST: "${AGENTGO_SERVER_LOGIN_GLOBAL_BURST:-}"
+      AGENTGO_SERVER_LOGIN_GLOBAL_REFILL: "${AGENTGO_SERVER_LOGIN_GLOBAL_REFILL:-}"
+      AGENTGO_SERVER_LOGIN_MAX_ACTIVE_SESSIONS: "${AGENTGO_SERVER_LOGIN_MAX_ACTIVE_SESSIONS:-}"
+      AGENTGO_SERVER_TRUSTED_PROXIES: "${AGENTGO_SERVER_TRUSTED_PROXIES:-}"
+      AGENTGO_SERVER_PRODUCTION: "${AGENTGO_SERVER_PRODUCTION:-0}"
+      AGENTGO_SERVER_JWT_SECRET: "${AGENTGO_SERVER_JWT_SECRET:-}"
+      AGENTGO_SERVER_ACCESS_TOKEN_TTL: "${AGENTGO_SERVER_ACCESS_TOKEN_TTL:-15m}"
+      AGENTGO_SERVER_REFRESH_TOKEN_TTL: "${AGENTGO_SERVER_REFRESH_TOKEN_TTL:-720h}"
+      AGENTGO_SERVER_LOG_OUTPUT: "${AGENTGO_SERVER_LOG_OUTPUT:-console}"
+      AGENTGO_SERVER_LOG_LEVEL: "${AGENTGO_SERVER_LOG_LEVEL:-info}"
+      AGENTGO_SERVER_LOG_DIR: "${AGENTGO_SERVER_LOG_DIR:-/var/log/agentgo}"
+      AGENTGO_SERVER_LOG_MAX_SIZE_MB: "${AGENTGO_SERVER_LOG_MAX_SIZE_MB:-100}"
+      AGENTGO_SERVER_LOG_MAX_BACKUPS: "${AGENTGO_SERVER_LOG_MAX_BACKUPS:-30}"
+      AGENTGO_SERVER_LOG_MAX_AGE_DAYS: "${AGENTGO_SERVER_LOG_MAX_AGE_DAYS:-30}"
+      AGENTGO_SERVER_LOG_COMPRESS: "${AGENTGO_SERVER_LOG_COMPRESS:-false}"
+      AGENTGO_GITHUB_CLIENT_ID: "${AGENTGO_GITHUB_CLIENT_ID:-}"
+      AGENTGO_GITHUB_ALLOWED_ORG: "${AGENTGO_GITHUB_ALLOWED_ORG:-}"
+      AGENTGO_GITHUB_OAUTH_BASE_URL: "${AGENTGO_GITHUB_OAUTH_BASE_URL:-https://github.com}"
+      AGENTGO_GITHUB_API_BASE_URL: "${AGENTGO_GITHUB_API_BASE_URL:-https://api.github.com}"
+      AGENTGO_SERVER_APP_UPDATE_ENABLED: "${AGENTGO_SERVER_APP_UPDATE_ENABLED:-true}"
+      AGENTGO_SERVER_APP_UPDATE_WEBSITE_URL: "${AGENTGO_SERVER_APP_UPDATE_WEBSITE_URL:-https://website-api.agentgo.club}"
+      AGENTGO_SERVER_APP_UPDATE_TIMEOUT: "${AGENTGO_SERVER_APP_UPDATE_TIMEOUT:-5s}"
+      AGENTGO_SERVER_FILE_BACKEND: "${AGENTGO_SERVER_FILE_BACKEND:-local}"
+      AGENTGO_SERVER_FILE_LOCAL_ROOT: "/var/lib/agentgo/files"
+      AGENTGO_SERVER_FILE_STAGING_DIR: "/var/lib/agentgo/files/.staging"
+      AGENTGO_SERVER_FILE_MAX_BYTES: "${AGENTGO_SERVER_FILE_MAX_BYTES:-134217728}"
+      AGENTGO_SERVER_FILE_TTL: "${AGENTGO_SERVER_FILE_TTL:-1h}"
+      AGENTGO_SERVER_FILE_PRUNE_INTERVAL: "${AGENTGO_SERVER_FILE_PRUNE_INTERVAL:-10m}"
+      AGENTGO_SERVER_FILE_PRESIGN_TTL: "${AGENTGO_SERVER_FILE_PRESIGN_TTL:-30m}"
+      AGENTGO_SERVER_FILE_COS_BUCKET_URL: "${AGENTGO_SERVER_FILE_COS_BUCKET_URL:-}"
+      AGENTGO_SERVER_FILE_COS_BUCKET: "${AGENTGO_SERVER_FILE_COS_BUCKET:-}"
+      AGENTGO_SERVER_FILE_COS_REGION: "${AGENTGO_SERVER_FILE_COS_REGION:-}"
+      AGENTGO_SERVER_FILE_COS_SECRET_ID: "${AGENTGO_SERVER_FILE_COS_SECRET_ID:-}"
+      AGENTGO_SERVER_FILE_COS_SECRET_KEY: "${AGENTGO_SERVER_FILE_COS_SECRET_KEY:-}"
+    volumes:
+      - file-data:/var/lib/agentgo/files
+    ports:
+      - "${AGENTGO_SERVER_BIND_IP:-0.0.0.0}:${AGENTGO_SERVER_HTTP_PORT:-10000}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  mysql-data:
+  file-data:

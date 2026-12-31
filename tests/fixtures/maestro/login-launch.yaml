@@ -1,0 +1,11 @@
+appId: com.recurrengine.agentgo
+---
+# Launches a clean app and waits for the login screen. The harness then focuses
+# the credential field and injects the credential through adb, because Maestro's
+# inputText is prohibitively slow for the long URL payload on the emulator.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "login-screen"
+    timeout: 45000

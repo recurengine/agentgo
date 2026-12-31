@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package server;
+
+option go_package = "server/pkg/gen/server;server";
+
+// ServerErrorDetail 是 Go 服务端的业务错误详情，挂在 Status.details。
+message ServerErrorDetail {
+  ServerErrorCode code = 1; // 五位业务错误码，与 Status.code 相同。
+  string message = 2; // 可读错误信息，与 Status.message 相同。
+}
+
+// ServerErrorCode 是 Go 服务端的五位业务错误码。
+// 五位数：第 1 位 1=server；第 2 位业务域（1 通用/鉴权、2 文件、3 移动配对、
+// 5 供应商目录）；后 3 位序号。
+enum ServerErrorCode {
+  SERVER_ERROR_CODE_UNSPECIFIED = 0;
+
+  // 11xxx：通用与鉴权。
+  SERVER_ERROR_CODE_UNAUTHENTICATED = 11001; // 未认证或会话失效。
+  SERVER_ERROR_CODE_PERMISSION_DENIED = 11002; // 无权限。
+  SERVER_ERROR_CODE_INVALID_ARGUMENT = 11003; // 参数无效（含 repo 内部信号）。
+  SERVER_ERROR_CODE_NOT_FOUND = 11004; // 资源不存在（含 repo 内部信号）。
+  SERVER_ERROR_CODE_TOO_MANY_REQUESTS = 11005; // 请求过于频繁，稍后重试。
+  SERVER_ERROR_CODE_PROVIDER_NOT_CONFIGURED = 11101; // 登录提供方未配置。
+  SERVER_ERROR_CODE_PROVIDER_UNAVAILABLE = 11102; // 登录提供方请求失败。
+  SERVER_ERROR_CODE_PROVIDER_RATE_LIMITED = 11103; // 登录提供方限流。
+  SERVER_ERROR_CODE_LOGIN_SESSION_INVALID = 11104; // 登录会话无效或已使用。
+  SERVER_ERROR_CODE_REFRESH_TOKEN_INVALID = 11105; // refresh token 无效、过期或已撤销。
+
+  // 12xxx：文件对象存储。
+  SERVER_ERROR_CODE_FILE_STORAGE_UNAVAILABLE = 12001; // 存储未配置或不可用。
+  SERVER_ERROR_CODE_FILE_TOO_LARGE = 12002; // 超过单文件上限。
+  SERVER_ERROR_CODE_FILE_UPLOAD_LIMIT_EXCEEDED = 12003; // 暂存上传数或字节配额超限。
+  SERVER_ERROR_CODE_FILE_UPLOAD_NOT_FOUND = 12004; // 上传会话不存在。
+  SERVER_ERROR_CODE_FILE_OFFSET_INVALID = 12005; // 追加或读取的 offset/length 非法。
+  SERVER_ERROR_CODE_FILE_APPEND_CONFLICT = 12006; // 重试数据与已接收字节冲突。
+  SERVER_ERROR_CODE_FILE_TRANSPORT_UNSUPPORTED = 12007; // 当前存储模式不支持该操作。
+  SERVER_ERROR_CODE_FILE_OBJECT_INVALID = 12008; // 大小或信封校验失败。
+  SERVER_ERROR_CODE_FILE_OBJECT_NOT_FOUND = 12009; // 文件对象不存在。
+
+  // 13xxx：移动接入与配对。
+  SERVER_ERROR_CODE_COMPUTER_NOT_FOUND = 13001; // 电脑不存在。
+  SERVER_ERROR_CODE_COMPUTER_NOT_OWNED = 13002; // 电脑不属于当前账号。
+  SERVER_ERROR_CODE_PAIRING_NOT_FOUND = 13003; // 配对不存在。
+  SERVER_ERROR_CODE_PAIRING_REQUIRED = 13004; // 设备标识缺失或未配对。
+  SERVER_ERROR_CODE_LOGIN_CREDENTIAL_INVALID = 13005; // 登录凭证无效、过期或已使用。
+  SERVER_ERROR_CODE_LOGIN_CREDENTIAL_OTHER_ACCOUNT = 13006; // 登录凭证属于其他账号。
+
+
+  // 15xxx：供应商目录。
+  SERVER_ERROR_CODE_PROVIDER_CATALOG_UNAVAILABLE = 15001; // 供应商目录不可用。
+}

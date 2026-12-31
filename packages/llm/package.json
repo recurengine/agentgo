@@ -1,0 +1,15 @@
+{
+  "name": "@agentgo/llm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./model": "./src/model/index.ts",
+    "./presets": "./src/presets/index.ts",
+    "./gateway": "./src/gateway/index.ts",
+    "./usage": "./src/usage/index.ts"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

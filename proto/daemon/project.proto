@@ -1,0 +1,193 @@
+syntax = "proto3";
+
+package daemon;
+
+import "daemon/model.proto";
+import "daemon/session.proto";
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service ProjectService {
+  // 登记一个本地项目目录。
+  rpc AddProject(AddProjectRequest) returns (AddProjectReply);
+  // 删除项目登记，可选删除本地目录与关联资源。
+  rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectReply);
+  // 列出已登记的项目。
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsReply);
+  // 获取项目详情。
+  rpc GetProject(GetProjectRequest) returns (GetProjectReply);
+  // 列出项目的分支。
+  rpc ListBranches(ListBranchesRequest) returns (ListBranchesReply);
+  // 列出项目的 worktree。
+  rpc ListWorktrees(ListWorktreesRequest) returns (ListWorktreesReply);
+  // 基于项目或 worktree 创建会话。
+  rpc CreateProjectSession(CreateProjectSessionRequest) returns (CreateProjectSessionReply);
+  // 列出项目下的会话。
+  rpc ListProjectSessions(ListProjectSessionsRequest) returns (ListProjectSessionsReply);
+  // 读取项目默认与上次会话选择。
+  rpc GetProjectSessionPreferences(GetProjectSessionPreferencesRequest) returns (GetProjectSessionPreferencesReply);
+  // 设置或清除单个项目会话默认字段。
+  rpc SetProjectSessionDefault(SetProjectSessionDefaultRequest) returns (SetProjectSessionDefaultReply);
+  // 记录用户在新建会话选择器中选择项目。
+  rpc RecordProjectSelection(RecordProjectSelectionRequest) returns (RecordProjectSelectionReply);
+}
+
+// Project 已登记的本地项目。
+message Project {
+  int64 id = 1; // 项目在本机的数字标识。
+  string name = 2; // 项目名称。
+  string path = 3; // 项目目录绝对路径。
+  string current_branch = 4; // 当前分支；非 Git 项目为空。
+  int32 session_count = 5; // 会话数量。
+  int32 branch_count = 6; // 本地分支数量；非 Git 项目为 0。
+  int32 worktree_count = 7; // worktree 数量；非 Git 项目为 0。
+  bool is_git = 8; // 项目目录当前是否为 Git work tree。
+  bool available = 9; // 项目路径当前是否可访问。
+  string unavailable_reason = 10; // 不可用原因代码；可用时为空。
+  optional int64 last_selected_at = 11; // 用户最近在新建会话中选择的时间；从未选择时缺失。
+}
+
+message AddProjectRequest {
+  string path = 1; // 要登记的本地目录绝对路径。
+}
+
+message AddProjectReply {
+  Project project = 1; // 登记后的项目。
+}
+
+message DeleteProjectRequest {
+  int64 project_id = 1; // 目标项目 ID。
+  bool delete_directory = 2; // 是否删除本地项目目录。
+  bool delete_resources = 3; // 是否删除 Daemon worktree、项目会话及历史。
+}
+
+message DeleteProjectReply {
+  int64 project_id = 1; // 被删除的项目 ID。
+  int32 unlinked_session_count = 2; // 保留并解除项目关联的会话数。
+  int32 deleted_session_count = 3; // 被删除的会话数。
+  bool local_directory_removed = 4; // 本地目录是否被删除。
+  bool worktrees_removed = 5; // Daemon worktree 是否被删除。
+  repeated string warnings = 6; // 非致命警告。
+}
+
+message ListProjectsRequest {}
+
+message ListProjectsReply {
+  repeated Project projects = 1; // 已登记的项目列表。
+}
+
+message GetProjectRequest {
+  int64 project_id = 1; // 要查询的项目 ID。
+}
+
+message GetProjectReply {
+  Project project = 1; // 项目详情。
+}
+
+// BranchInfo 本地分支信息。
+message BranchInfo {
+  string name = 1; // 分支名。
+  bool current = 2; // 是否为当前所在分支。
+}
+
+message ListBranchesRequest {
+  int64 project_id = 1; // 目标项目 ID。
+}
+
+message ListBranchesReply {
+  repeated BranchInfo branches = 1; // 本地分支列表。
+}
+
+// WorktreeInfo Git worktree 信息。
+message WorktreeInfo {
+  string path = 1; // worktree 绝对路径。
+  string branch = 2; // 关联的分支名。
+  bool current = 3; // 是否为当前工作区。
+}
+
+message ListWorktreesRequest {
+  int64 project_id = 1; // 目标项目 ID。
+}
+
+message ListWorktreesReply {
+  repeated WorktreeInfo worktrees = 1; // worktree 列表。
+}
+
+message CreateProjectSessionRequest {
+  int64 project_id = 1; // 目标项目 ID。
+  string base_branch = 2; // 基础分支；仅在创建新分支/worktree 时使用。
+  string new_branch = 3; // 新分支名；与 worktree_name 都为空时在项目根目录发起。
+  string worktree_name = 4; // worktree 名称；为空时由新分支名派生。
+  string agent_id = 5; // 会话使用的 Agent ID；为空时使用默认 Agent。
+  ModelRef model = 6; // 初始期望模型；为空时使用默认模型。
+  EffortLevel effort = 7; // 初始期望思考强度。
+  string mode = 8; // 初始期望模式；为空时按项目配置解析。
+  bool remember_agent = 9; // 是否把用户在本对话框选择的 Agent 记为上次选择。
+  optional bool sync_worktree = 10; // 用户显式选择的同步创建分支/worktree 开关；未选择时缺失。
+  bool remember_sync_worktree = 11; // 是否把该开关记为项目上次选择。
+}
+
+message CreateProjectSessionReply {
+  Session session = 1; // 创建后的会话。
+}
+
+message ListProjectSessionsRequest {
+  int64 project_id = 1; // 目标项目 ID。
+}
+
+message ListProjectSessionsReply {
+  repeated Session sessions = 1; // 该项目下的会话列表。
+}
+
+
+// 项目会话配置字段。
+enum ProjectSessionPreferenceField {
+  PROJECT_SESSION_PREFERENCE_FIELD_UNSPECIFIED = 0;
+  PROJECT_SESSION_PREFERENCE_FIELD_AGENT = 1;
+  PROJECT_SESSION_PREFERENCE_FIELD_MODE = 2;
+  PROJECT_SESSION_PREFERENCE_FIELD_PROVIDER = 3;
+  PROJECT_SESSION_PREFERENCE_FIELD_MODEL = 4;
+  PROJECT_SESSION_PREFERENCE_FIELD_EFFORT = 5;
+  PROJECT_SESSION_PREFERENCE_FIELD_SYNC_WORKTREE = 6;
+}
+
+// 一组可独立为空的会话选择。
+message SessionPreferenceSelection {
+  string agent_id = 1; // Agent；空字符串表示未设置。
+  string mode = 2; // 安全/执行模式；空字符串表示未设置。
+  string provider_id = 3; // 模型供应商；空字符串表示未设置。
+  ModelRef model = 4; // 模型；缺失表示未设置。
+  EffortLevel effort = 5; // 思考强度；未指定表示未设置。
+  optional bool sync_worktree = 6; // 同步创建分支和 worktree；缺失表示未设置，false 为显式关闭。
+}
+
+message ProjectSessionPreferences {
+  SessionPreferenceSelection defaults = 1; // 项目默认。
+  SessionPreferenceSelection last_used = 2; // 上次显式选择。
+  SessionPreferenceSelection resolved = 3; // 下一次新会话的解析结果。
+}
+
+message GetProjectSessionPreferencesRequest {
+  int64 project_id = 1;
+  bool skip_resolved = 2; // 配置界面只读取已保存值，不触探 Agent 与模型目录。
+}
+
+message GetProjectSessionPreferencesReply {
+  ProjectSessionPreferences preferences = 1;
+}
+
+message SetProjectSessionDefaultRequest {
+  int64 project_id = 1;
+  ProjectSessionPreferenceField field = 2;
+  SessionPreferenceSelection value = 3; // 仅对应字段生效；字段为空时清除默认。
+}
+
+message SetProjectSessionDefaultReply {}
+
+message RecordProjectSelectionRequest {
+  int64 project_id = 1; // 被选择的项目 ID。
+}
+
+message RecordProjectSelectionReply {
+  int64 last_selected_at = 1; // 本次记录的选择时间。
+}

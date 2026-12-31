@@ -1,0 +1,14 @@
+{
+  "name": "@agentgo/proto",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./daemon": "./src/daemon.ts",
+    "./relay": "./src/relay.ts",
+    "./server": "./src/server.ts"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.2.0"
+  }
+}

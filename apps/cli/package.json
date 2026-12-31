@@ -1,0 +1,21 @@
+{
+  "name": "@agentgo/cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "agentgo": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-cli.mjs"
+  },
+  "dependencies": {
+    "@agentgo/client": "workspace:*",
+    "@agentgo/config": "workspace:*",
+    "@agentgo/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@agentgo/daemon": "workspace:*",
+    "vitest": "^3.2.4"
+  }
+}

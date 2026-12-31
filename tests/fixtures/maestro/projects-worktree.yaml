@@ -1,0 +1,74 @@
+appId: com.recurrengine.agentgo
+---
+# The harness fills the login credential before this flow runs; the flow only
+# submits it and continues with the authenticated UI.
+- tapOn:
+    id: "login-credential-submit"
+- extendedWaitUntil:
+    visible:
+      id: "sessions-screen"
+    timeout: 30000
+- tapOn:
+    id: "bottom-tab-projects"
+- extendedWaitUntil:
+    visible:
+      id: "project-row-${PROJECT_ID}"
+    timeout: 20000
+- tapOn:
+    id: "project-row-${PROJECT_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "projects-screen"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "project-header"
+    timeout: 20000
+- tapOn:
+    id: "project-new-session"
+- extendedWaitUntil:
+    visible:
+      id: "project-session-dialog"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "project-new-branch"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "project-new-branch"
+- inputText: "mobile/e2e"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "project-worktree-name"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "project-worktree-name"
+- inputText: "mobile-e2e"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "project-agent-select"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "project-agent-select"
+- tapOn:
+    id: "project-agent-fake-agent"
+- tapOn:
+    id: "project-create-session"
+- extendedWaitUntil:
+    visible:
+      id: "session-screen"
+    timeout: 20000
+- tapOn:
+    id: "chat-input"
+- inputText: "hello"
+- hideKeyboard
+- tapOn:
+    id: "send"
+- extendedWaitUntil:
+    visible: "slow 1slow 2"
+    timeout: 30000

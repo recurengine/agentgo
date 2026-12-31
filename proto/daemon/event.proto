@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package daemon;
+
+option go_package = "server/pkg/gen/daemon;daemon";
+
+service EventService {
+  // 按游标订阅会话 durable 事件流，支持断线续传。
+  rpc SubscribeEvents(SubscribeEventsRequest) returns (stream SubscribeEventsReply);
+  // 分页读取 durable 事件，用于客户端重建历史 transcript。
+  rpc ListSessionEvents(ListSessionEventsRequest) returns (ListSessionEventsResponse);
+  // 订阅 transient 实时事件（不入库、不推进游标）。
+  rpc SubscribeLive(SubscribeLiveRequest) returns (stream SubscribeLiveReply);
+}
+
+// Event 会话事件流中的一条事件。
+message Event {
+  int64 seq = 1; // 会话内单调递增的事件序号，用作断线续传游标。
+  int64 created_at = 2; // 事件创建时间（Unix 毫秒）。
+  int64 session_id = 3; // 所属会话在本机的数字标识。
+  string row_kind = 4; // "line"（JSONL 行）或 "daemon"（生命周期事件）。
+  string type = 5; // 行类型（user/assistant/system/attachment）或 Daemon 事件类型。
+  optional int64 turn_id = 6; // 所属 turn 的数字标识；与具体 turn 无关的会话级事件为空。
+  string uuid = 7; // 行 uuid；Daemon 事件为空。
+  string parent_uuid = 8; // 父行 uuid；无则为空。
+  string timestamp = 9; // 原始行的 ISO 时间戳；Daemon 事件为空。
+  string subpath = 10; // 子代理 transcript 路径；主链为空。
+  bool is_sidechain = 11; // 是否子代理行。
+  string provider = 12; // 产出该行的 provider family。
+  string payload_json = 13; // 原始 transcript 行 JSON 或 Daemon 事件负载 JSON。
+}
+
+message SubscribeEventsRequest {
+  int64 session_id = 1; // 要订阅的会话 ID。
+  int64 after_seq = 2; // 只推送序号大于该值的事件；0 表示从头重放。
+}
+
+message SubscribeEventsReply {
+  Event event = 1; // 本次推送的一条 durable 事件。
+}
+
+message ListSessionEventsRequest {
+  int64 session_id = 1; // 目标会话 ID。
+  int64 after_seq = 2; // 正向游标：只返回序号大于该值的 durable 事件；0 表示从头。设置 before_seq 时忽略。
+  int32 limit = 3; // 每页事件数上限；0 使用默认值。仅分页，不截断内容。
+  optional int64 before_seq = 4; // 反向游标（排他）：设置时返回序号小于该值的最新一页，仍按 seq 升序。
+}
+
+message ListSessionEventsResponse {
+  repeated Event events = 1; // 按 seq 升序的 durable 事件。
+  int64 last_seq = 2; // 读取时该会话的最新 durable 游标。
+  int64 first_seq = 3; // 读取时该会话最早的 durable 游标；无事件为 0。
+}
+
+message SubscribeLiveRequest {
+  int64 session_id = 1; // 目标会话 ID。
+}
+
+message SubscribeLiveReply {
+  LiveEvent event = 1; // 本次推送的一条 transient 实时事件。
+}
+
+// LiveEvent 实时流事件；没有持久化游标。
+message LiveEvent {
+  int64 session_id = 1; // 所属会话 ID。
+  optional int64 turn_id = 2; // 所属 turn 的数字标识；会话级事件为空。
+  string type = 3; // 事件类型，如 turn.delta、turn.item.started、turn.snapshot。
+  string payload_json = 4; // 事件负载的 JSON 字符串。
+  int64 created_at = 5; // 事件创建时间（Unix 毫秒）。
+}

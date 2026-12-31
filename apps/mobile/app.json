@@ -1,0 +1,105 @@
+{
+  "expo": {
+    "name": "agentgo",
+    "slug": "agentgo-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "agentgo",
+    "newArchEnabled": true,
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.recurrengine.agentgo",
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#0159c3"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.recurrengine.agentgo",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "agentgo 需要访问服务端以连接你的电脑；通过中继连接时，手机与电脑无需处于同一局域网。",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": [
+          "en",
+          "zh-Hans"
+        ]
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan a QR code to sign in and pair your computer, or take a photo to send to that computer as a task attachment.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AgentGo sends the images you select, such as error screenshots, to your paired computer as task attachments.",
+          "cameraPermission": "Scan a QR code to sign in and pair your computer, or take a photo to send to that computer as a task attachment."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "buildArchs": [
+              "arm64-v8a"
+            ]
+          },
+          "ios": {
+            "buildReactNativeFromSource": false
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0159c3"
+        }
+      ],
+      "expo-video",
+      "./plugins/withAndroidGradleWarnings",
+      "./plugins/withAndroidReleaseSigning",
+      "expo-sqlite",
+      "expo-localization",
+      "expo-mail-composer",
+      "./plugins/withFileIntake",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "extensionBundleIdentifier": "com.recurrengine.agentgo.ShareExtension",
+            "appGroupId": "group.com.recurrengine.agentgo",
+            "activationRule": {
+              "supportsFileWithMaxCount": 4,
+              "supportsImageWithMaxCount": 4,
+              "supportsAttachmentsWithMaxCount": 4
+            }
+          }
+        }
+      ]
+    ],
+    "locales": {
+      "en": "./locales/en.json",
+      "zh-Hans": "./locales/zh-Hans.json"
+    }
+  }
+}

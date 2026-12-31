@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "你可以扫描二维码登录并配对电脑，也可以拍照并将照片作为任务附件传到配对电脑。",
+    "NSPhotoLibraryUsageDescription": "AgentGo 会将你选择的图片（如报错截图）传到配对电脑，作为任务附件。"
+  }
+}

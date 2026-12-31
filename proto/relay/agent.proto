@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package relay;
+
+option go_package = "server/pkg/gen/relay;relay";
+
+// ============================================================================
+// Agent
+// ============================================================================
+
+// Modes 包装可选模式列表，区分 undefined 与空列表。
+message Modes {
+  repeated string modes = 1; // 模式 ID 列表。
+}
+
+// AgentNativeContext Agent 原生上下文能力。
+message AgentNativeContext {
+  bool supported = 1; // 是否支持原生会话。
+  bool resume = 2; // 是否支持 resume。
+  string export = 3; // structured / none。
+  string seed = 4; // native-jsonl / native-inject / acp-prompt / none。
+  bool persistent_home = 5; // 原生 home 是否跨 worker 保留。
+}
+
+// Agent 手机可见的 Agent 能力与状态。
+message Agent {
+  string id = 1; // Agent ID。
+  string name = 2; // 显示名称。
+  string version = 3; // 已安装版本。
+  string inbound_protocol = 4; // 入站协议。
+  string switch_mode = 5; // 模型切换方式。
+  bool tool_calling = 6; // 是否支持工具调用。
+  bool vision = 7; // 是否支持图片。
+  bool reasoning = 8; // 是否支持推理。
+  bool model_switch = 9; // 是否支持运行中切换模型。
+  bool installed = 10; // 是否已安装。
+  string latest_version = 11; // 最新版本。
+  string executable_path = 12; // 可执行文件路径。
+  string login_status = 13; // 登录状态。
+  bool update_available = 14; // 是否有更新。
+  bool is_default = 15; // 是否为默认 Agent。
+  int64 session_count = 16; // 会话数量。
+  optional Modes modes = 17; // 模式列表；未声明时缺省。
+  optional AgentNativeContext native_context = 18; // 原生上下文能力。
+  optional bool steering = 19; // 是否支持运行中追加用户消息；未声明时为 false。
+}
+
+// ---- Agent 方法 ----
+
+// ListAgentsCall 列出 Agent。
+message ListAgentsCall {}
+
+// ListAgentsResult Agent 列表结果。
+message ListAgentsResult {
+  repeated Agent agents = 1; // Agent 列表。
+}
+
+// DetectAgentsCall 重新探测 Agent。
+message DetectAgentsCall {}
+
+// DetectAgentsResult 重新探测 Agent 结果。
+message DetectAgentsResult {
+  repeated Agent agents = 1; // Agent 列表。
+}

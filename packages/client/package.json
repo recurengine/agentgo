@@ -1,0 +1,24 @@
+{
+  "name": "@agentgo/client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./daemon": "./src/daemon/index.ts",
+    "./errors": "./src/errors/index.ts",
+    "./relay": "./src/relay/index.ts",
+    "./server": "./src/server/index.ts",
+    "./updates": "./src/updates/index.ts"
+  },
+  "dependencies": {
+    "@agentgo/core": "workspace:*",
+    "@agentgo/crypto": "workspace:*",
+    "@agentgo/proto": "workspace:*",
+    "@bufbuild/protobuf": "^2.2.0",
+    "@connectrpc/connect": "^2.0.0",
+    "@connectrpc/connect-web": "^2.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}
